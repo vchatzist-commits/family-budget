@@ -25,17 +25,22 @@ export function Home() {
   const { cycle } = s;
   const upcoming = E.unpaidObligations(data, addDays(cycle.next, 31)).slice(0, 5);
   const recent = sortTx(E.live(data.transactions)).slice(0, 5);
-  const over = s.remainingToday < 0;
+  const short = s.moneyLeft < 0;
+  const today0 = s.spentToday + s.paidToday;
   return (
     <main className="page home">
       <div className="col">
-        <section className={`hero${over ? ' over' : ''}`}>
-          <h1>{over ? 'Υπέρβαση σήμερα' : 'Απομένουν σήμερα'}</h1>
-          <p className="figure">{formatMoney(Math.abs(s.remainingToday))}</p>
-          <p>{s.spentToday > 0 ? `Ξόδεψες ${formatMoney(s.spentToday)} από ${formatMoney(s.todayAmount)}` : `Σημερινό ποσό ${formatMoney(s.todayAmount)}`}</p>
+        <section className={`hero${short ? ' over' : ''}`}>
+          <h1>{short ? 'Λείπουν έως τον μισθό' : 'Απομένουν ανά ημέρα'}</h1>
+          <p className="figure">{formatMoney(short ? -s.moneyLeft : s.perDay)}</p>
+          <p>{short ? 'Τα διαθέσιμα χρήματα δεν φτάνουν για τις υποχρεώσεις.' : `${formatMoney(s.moneyLeft)} έως τον μισθό ÷ ${days(cycle.daysLeft)}`}</p>
+          {today0 > 0 && <p>Σήμερα ξόδεψες {formatMoney(today0)}</p>}
+          <div className="limits"><p>Με όριο {formatMoney(s.limit)} την ημέρα</p>
+            <LimitRow label="Έως σήμερα" c={s.vsLimitToday} />
+            <LimitRow label="Στον μισθό" c={s.vsLimitAtEnd} />
+          </div>
           {s.overCommitted > 0 && <p className="warn">Οι υποχρεώσεις ξεπερνούν ό,τι απομένει από το ποσό του κύκλου κατά <b>{formatMoney(s.overCommitted)}</b>.</p>}
           {s.committed === 0 && s.limitPool < 0 && <p className="warn">Τα έξοδα έχουν ξεπεράσει το ποσό του κύκλου κατά <b>{formatMoney(-s.limitPool)}</b>.</p>}
-          {s.moneyShort > 0 && <p className="warn">Τα διαθέσιμα χρήματα δεν φτάνουν έως τον μισθό με το όριο που έβαλες. Λείπουν <b>{formatMoney(s.moneyShort)}</b>.</p>}
           <Explain s={s} />
         </section>
         <button className="btn add" onClick={() => openSheet(<TxForm />)}><Icon name="plus" /> Προσθήκη εξόδου</button>
@@ -69,18 +74,30 @@ export function Home() {
   );
 }
 
+function LimitRow({ label, c }: { label: string; c: number }) {
+  return <p className={`limit-row${c < 0 ? ' bad' : ''}`}><span>{label}</span><b>{c < 0 ? 'Έλλειμμα' : 'Πλεόνασμα'} {formatMoney(Math.abs(c))}</b></p>;
+}
+
 function Explain({ s }: { s: E.DailyStatus }) {
-  const byMoney = s.moneyPool < s.limitPool;
+  const spent = s.spentBefore + s.spentToday + s.paidToday;
   return (
     <details>
       <summary>Πώς βγαίνει</summary>
       <dl>
-        <dt>{formatMoney(s.limit)} × {days(s.cycle.days)} κύκλου</dt><dd>{formatMoney(s.cycleAmount)}</dd>
-        <dt>Έξοδα κύκλου έως χθες</dt><dd>{formatMoney(-s.spentBefore)}</dd>
-        <dt>Υποχρεώσεις έως τον μισθό</dt><dd>{formatMoney(-s.committed)}</dd>
-        <dt>Μένουν βάσει ορίου</dt><dd>{formatMoney(s.limitPool)}</dd>
-        <dt>Μένουν βάσει χρημάτων</dt><dd>{formatMoney(s.moneyPool)}</dd>
-        <dt>{byMoney ? 'Χρήματα' : 'Όριο'} ÷ {days(s.cycle.daysLeft)}</dt><dd>{formatMoney(s.todayAmount)}</dd>
+        <dt>Διαθέσιμο τώρα</dt><dd>{formatMoney(s.available)}</dd>
+        <dt>Υποχρεώσεις έως τον μισθό</dt><dd>{formatMoney(-s.unpaid)}</dd>
+        <dt>Μένουν έως τον μισθό</dt><dd>{formatMoney(s.moneyLeft)}</dd>
+        <dt>÷ {days(s.cycle.daysLeft)}, μαζί με τη σημερινή</dt><dd>{formatMoney(s.perDay)}</dd>
+      </dl>
+      <p className="sub">Έως σήμερα, βάσει ορίου</p>
+      <dl>
+        <dt>{formatMoney(s.limit)} × {days(s.cycle.dayNumber)}</dt><dd>{formatMoney(s.limit * s.cycle.dayNumber)}</dd>
+        <dt>Όλα τα έξοδα του κύκλου</dt><dd>{formatMoney(-spent)}</dd>
+      </dl>
+      <p className="sub">Στον μισθό, αν τηρήσεις το όριο</p>
+      <dl>
+        <dt>Μένουν έως τον μισθό</dt><dd>{formatMoney(s.moneyLeft)}</dd>
+        <dt>Μπορείς ακόμα να ξοδέψεις βάσει ορίου</dt><dd>{formatMoney(-Math.max(0, s.limitLeft))}</dd>
       </dl>
     </details>
   );

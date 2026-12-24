@@ -202,6 +202,17 @@ export interface DailyStatus extends DailyResult {
   spentToday: Cents;
   unpaid: Cents;
   paidToday: Cents;
+  available: Cents;
+  /** Διαθέσιμο τώρα, μείον τις απλήρωτες υποχρεώσεις έως τον μισθό. */
+  moneyLeft: Cents;
+  /** Το κύριο ποσό της αρχικής: moneyLeft ÷ ημέρες που απομένουν, μαζί με τη σημερινή. */
+  perDay: Cents;
+  /** Ό,τι μένει από το ποσό του κύκλου μετά και τα σημερινά έξοδα. */
+  limitLeft: Cents;
+  /** Όριο × ημέρες που πέρασαν − όλα τα έξοδα του κύκλου έως και σήμερα. Αρνητικό = έλλειμμα. */
+  vsLimitToday: Cents;
+  /** Πόσα θα περισσέψουν (ή θα λείψουν) την ημέρα του μισθού, αν τηρηθεί το όριο. */
+  vsLimitAtEnd: Cents;
 }
 
 export function dailyStatus(data: Data, today: Day): DailyStatus {
@@ -223,7 +234,16 @@ export function dailyStatus(data: Data, today: Day): DailyStatus {
     otherToday: spentToday,
     availableBeforeToday: balances(data).available + total(fromAvailable(todays)),
   });
-  return { ...r, cycle, limit, spentBefore, spentToday, unpaid, paidToday };
+  const { available } = balances(data);
+  const moneyLeft = available - unpaid;
+  const spent = spentBefore + total(todays);
+  const limitLeft = r.cycleAmount - spent - unpaid;
+  return {
+    ...r, cycle, limit, spentBefore, spentToday, unpaid, paidToday, available, moneyLeft, limitLeft,
+    perDay: Math.max(0, Math.floor(moneyLeft / Math.max(1, cycle.daysLeft))),
+    vsLimitToday: limit * cycle.dayNumber - spent,
+    vsLimitAtEnd: moneyLeft - Math.max(0, limitLeft),
+  };
 }
 
 /** Ο λογαριασμός μισθοδοσίας: όποιον όρισε ο χρήστης, αλλιώς εκεί που μπήκε ο τελευταίος μισθός, αλλιώς ο πρώτος διαθέσιμος. */

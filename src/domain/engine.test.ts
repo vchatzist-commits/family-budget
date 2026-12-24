@@ -91,6 +91,41 @@ describe('ημερήσιο όριο από πραγματικές εγγραφέ
   });
 });
 
+describe('αρχική: ποσό ανά ημέρα βάσει χρημάτων και αποτέλεσμα βάσει ορίου', () => {
+  // Κύκλος 22 ημερών, διαθέσιμο 2.000, υποχρέωση 20 πριν από τον μισθό.
+  const base = () => run(start({ today: '2026-12-24', available: 200000, month: '2027-01' }), plan({ amount: 2000, firstDate: '2027-01-11' }));
+  it('τα σημερινά έξοδα αφαιρούνται από το σύνολο πριν από τη διαίρεση', () => {
+    const d = run(base(), spend(1500, '2026-12-24'));
+    expect(E.dailyStatus(d, '2026-12-24')).toMatchObject({
+      available: 198500, moneyLeft: 196500, perDay: 8931, // 1.965 ÷ 22 = 89,318
+      vsLimitToday: 3500, // 1 × 50 − 15
+      vsLimitAtEnd: 200000 - 22 * 5000,
+    });
+  });
+  it('η τήρηση του ορίου δεν αλλάζει το τελικό, η υπέρβαση το μειώνει', () => {
+    const end = (d: Data, t: string) => E.dailyStatus(d, t).vsLimitAtEnd;
+    let d = run(base(), spend(5000, '2026-12-24'));
+    expect(end(d, '2026-12-25')).toBe(90000);
+    expect(E.dailyStatus(d, '2026-12-25').vsLimitToday).toBe(5000);
+    d = run(d, spend(120000, '2026-12-25'));
+    // Ξοδεύτηκαν 1.250 από τα 1.100 του κύκλου και μένει η υποχρέωση των 20.
+    expect(E.dailyStatus(d, '2026-12-25')).toMatchObject({ vsLimitToday: 10000 - 125000, moneyLeft: 73000, vsLimitAtEnd: 73000 });
+  });
+  it('πληρωμή υποχρέωσης δεν αλλάζει το ποσό ανά ημέρα ούτε το τελικό', () => {
+    const a = E.dailyStatus(base(), '2026-12-24');
+    const b = E.dailyStatus(pay(base(), 2000, '2026-12-24'), '2026-12-24');
+    expect([b.perDay, b.vsLimitAtEnd]).toEqual([a.perDay, a.vsLimitAtEnd]);
+    expect(b.vsLimitToday).toBe(3000);
+  });
+  it('ελλείμματα', () => {
+    let d = base();
+    d = run(d, ...A.correctBalance(d, 'bank', 50000, '2026-12-24'));
+    expect(E.dailyStatus(d, '2026-12-24').vsLimitAtEnd).toBe(50000 - 110000);
+    d = run(d, ...A.correctBalance(d, 'bank', 1000, '2026-12-24'));
+    expect(E.dailyStatus(d, '2026-12-24')).toMatchObject({ moneyLeft: -1000, perDay: 0 });
+  });
+});
+
 describe('πάγια και δόσεις', () => {
   it('εκπρόθεσμα συνεχίζουν να μετράνε, όσα λήγουν μετά τον μισθό όχι', () => {
     const d = run(start(), plan({ firstDate: '2026-11-15', frequency: 'monthly' }));

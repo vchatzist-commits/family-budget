@@ -53,6 +53,9 @@ h2:focus { outline: none; }
 .figure { font-size: clamp(2.7rem, 14.5vw, 4rem); font-weight: 750; line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero .warn { background: var(--hero-soft); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: .95rem; }
 .hero summary { padding: 10px 0 0; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; width: fit-content; }
+.limits { background: var(--hero-soft); border-radius: 12px; padding: 10px 12px; margin-top: 10px; display: grid; gap: 4px; font-size: .95rem; }
+.limit-row { display: flex; justify-content: space-between; gap: 10px; } .limit-row b { text-align: right; font-variant-numeric: tabular-nums; } .limit-row.bad b { background: var(--over); color: #fff; border-radius: 6px; padding: 0 8px; }
+.hero .sub { margin-top: 14px; font-weight: 600; font-size: .95rem; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-top: 10px; font-size: .95rem; }
 dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 

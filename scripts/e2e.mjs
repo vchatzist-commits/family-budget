@@ -55,7 +55,7 @@ async function open(opts, day) {
       await t.btn('Συνέχεια').click();
       await page.getByLabel('Ποσό').nth(1).fill('1500');
       await t.btn('Τέλος ρύθμισης').click();
-      await t.figure('50,00 €');
+      await t.text('Απομένουν ανά ημέρα');
     },
     async expense(amount, cat) {
       await t.btn('Προσθήκη εξόδου').click();
@@ -87,16 +87,17 @@ const scenarios = {
     await t.shot('02-pagio');
     await t.btn('Αποθήκευση').click();
     await page.getByRole('link', { name: 'Αρχική' }).click();
-    await t.figure('40,00 €');
+    await t.figure('103,33 €'); // (3400 − 300) ÷ 30
     await t.at('2026-11-18'); await page.reload();
     await t.expense('400', 'Έκτακτα');
     await t.at('2026-11-25'); await page.reload();
-    await t.figure('40,00 €');
+    await t.figure('135,00 €'); // (3000 − 300) ÷ 20
+    await t.text('Πλεόνασμα 150,00 €'); // 11 × 50 − 400
     await t.expense('30', 'Σούπερ μάρκετ');
-    await t.figure('10,00 €');
+    await t.figure('133,50 €');
     await t.shot('03-arxiki');
     await t.at('2026-11-26'); await page.reload();
-    await t.figure('40,52 €');
+    await t.figure('140,52 €');
     // Διαγραφή και αναίρεση
     await page.getByRole('link', { name: 'Κινήσεις', exact: true }).click();
     await page.getByRole('button', { name: /Σούπερ μάρκετ/ }).click();
@@ -118,7 +119,7 @@ const scenarios = {
     await t.shot('05-plirothike');
     await t.btn('Πληρώθηκε').click();
     await page.locator('dialog').waitFor({ state: 'detached' });
-    await t.figure('40,52 €');
+    await t.figure('140,52 €');
     await t.at('2026-12-15'); await page.reload();
     await t.text('Μπήκε ο μισθός;');
     await t.shot('06-misthos');
@@ -131,7 +132,7 @@ const scenarios = {
     await t.shot('07-kleisimo');
     await page.getByLabel('Ποσό', { exact: true }).fill('200,5');
     await page.getByRole('button', { name: 'Μεταφορά 200,50 €' }).click();
-    await t.figure('40,32 €'); // (31 × 50 − 300 ενοίκιο Ιανουαρίου) ÷ 31
+    await t.figure('121,59 €'); // (4069,50 − 300 ενοίκιο Ιανουαρίου) ÷ 31
     await page.locator('.balances', { hasText: '1.200,50 €' }).waitFor();
     await page.locator('.balances', { hasText: '5.270,00 €' }).waitFor();
     await t.done();
@@ -148,11 +149,11 @@ const scenarios = {
     await ctx.setOffline(true);
     await page.reload();
     await t.expense('12.5', 'Καύσιμα');
-    await t.figure('37,50 €');
+    await t.figure('119,50 €');
     await page.reload();
-    await t.figure('37,50 €');
+    await t.figure('119,50 €');
     await t.expense('60', 'Δώρα');
-    await t.text('Υπέρβαση σήμερα');
+    await t.text('Έλλειμμα 22,50 €');
     await t.shot('08-yperbasi-offline');
     // Διπλό πάτημα στην αποθήκευση = μία κίνηση
     await t.btn('Προσθήκη εξόδου').click();
@@ -179,7 +180,7 @@ const scenarios = {
     await t.text('Το αρχείο δεν είναι αντίγραφο');
     await page.locator('input[type=file]').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: body });
     await t.btn('Επαναφορά').click();
-    await t.text('Υπέρβαση σήμερα');
+    await t.text('Έλλειμμα 23,50 €');
     assert.equal(await page.locator('.balances').innerText(), before);
     await t.done();
   },
@@ -328,7 +329,7 @@ const scenarios = {
     await t.figure('17.400,00 €');
     // Επιβεβαίωση δώρου: έσοδο χωρίς αλλαγή κύκλου ή ορίου
     await page.goto(`${URL0}#/`);
-    const daily = await page.locator('.figure').innerText();
+    const daily = await page.locator('.limit-row').first().innerText();
     await page.goto(`${URL0}#/rythmiseis/misthos`);
     await page.getByRole('button', { name: /Δεκέμβριος 2027.*3.000,00 €/ }).waitFor();
     await t.shot('19-dora');
@@ -338,7 +339,7 @@ const scenarios = {
     await page.getByRole('button', { name: 'Μπήκε: Δώρο Πάσχα' }).waitFor({ state: 'detached' });
     await page.goto(`${URL0}#/`);
     await page.locator('.balances', { hasText: '4.750,00 €' }).waitFor();
-    assert.equal(await page.locator('.figure').innerText(), daily);
+    assert.equal(await page.locator('.limit-row').first().innerText(), daily);
     // Ο πίνακας 12 στηλών δεν εμφανίζεται στο κινητό
     assert.equal(await page.locator('.year-table').isVisible(), false);
     // Αλλαγή μήνα: ο Ιανουάριος παγώνει και δείχνει πραγματικά
