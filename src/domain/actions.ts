@@ -124,11 +124,11 @@ export function deleteTx(data: Data, t: Transaction): Change[] {
   return out;
 }
 
-/** Οι ίδιες εγγραφές όπως ήταν πριν από τις αλλαγές, με νέο χρόνο αλλαγής. */
+/** Οι εγγραφές όπως ήταν πριν από τις αλλαγές, με νέο χρόνο αλλαγής. Όσες ήταν νέες σημειώνονται ως διαγραμμένες. */
 export function revert(before: Data, changes: Change[]): Change[] {
   return changes.flatMap(({ store, rec }) => {
     const old = (before[store] as Rec[]).find((r) => r.id === rec.id);
-    return old ? [{ store, rec: touch(old) } as Change] : [];
+    return [{ store, rec: old ? touch(old) : touch(rec as Rec, { deletedAt: nowIso() }) } as Change];
   });
 }
 

@@ -8,8 +8,8 @@ import type { Plan, Transaction } from '../domain/types';
 import { FREQ, PlanForm, SettleForm, TxForm } from './forms';
 import { AccountSelect, DateInput, ErrorText, Field, Icon, Money, MoneyInput, useAccounts, useMoney } from './kit';
 
-export const Page = ({ title, back, children }: { title: string; back?: string; children: ReactNode }) => (
-  <main className="page">
+export const Page = ({ title, back, wide, children }: { title: string; back?: string; wide?: boolean; children: ReactNode }) => (
+  <main className={`page${wide ? ' wide' : ''}`}>
     <div className="page-head">{back !== undefined && <a className="round" href={`#/${back}`} aria-label="Πίσω"><Icon name="back" /></a>}<h1>{title}</h1></div>
     {children}
   </main>

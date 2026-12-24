@@ -5,11 +5,12 @@ import { StoreProvider, useStore } from './data/store';
 import { getConfig } from './domain/engine';
 import { Icon, ToastView, useHashRoute } from './ui/kit';
 import { Onboarding } from './ui/onboarding';
+import { Forecast } from './ui/forecast';
 import { CloseCycle, Home, Obligations, Transactions } from './ui/screens';
 import { Settings } from './ui/settings';
 import './styles.css';
 
-const TABS = [['', 'Αρχική', 'home'], ['kiniseis', 'Κινήσεις', 'list'], ['ypoxreoseis', 'Υποχρεώσεις', 'due'], ['rythmiseis', 'Ρυθμίσεις', 'gear']] as const;
+const TABS = [['', 'Αρχική', 'home'], ['kiniseis', 'Κινήσεις', 'list'], ['ypoxreoseis', 'Υποχρεώσεις', 'due'], ['provlepsi', 'Πρόβλεψη', 'trend'], ['rythmiseis', 'Ρυθμίσεις', 'gear']] as const;
 
 let reload: ((r?: boolean) => Promise<void>) | undefined;
 const updateReady = new EventTarget();
@@ -27,7 +28,7 @@ function App() {
   useEffect(() => { const f = () => setUpdate(true); updateReady.addEventListener('ready', f); return () => updateReady.removeEventListener('ready', f); }, []);
   const [top = '', sub = ''] = route.split('/');
   const ready = !!getConfig(data);
-  const screen = !ready ? <Onboarding /> : top === 'kiniseis' ? <Transactions /> : top === 'ypoxreoseis' ? <Obligations /> : top === 'rythmiseis' ? <Settings sub={sub} /> : top === 'kleisimo' ? <CloseCycle /> : <Home />;
+  const screen = !ready ? <Onboarding /> : top === 'kiniseis' ? <Transactions /> : top === 'ypoxreoseis' ? <Obligations /> : top === 'provlepsi' ? <Forecast sub={sub} /> : top === 'rythmiseis' ? <Settings sub={sub} /> : top === 'kleisimo' ? <CloseCycle /> : <Home />;
   return (
     <>
       {update && <div className="update">Υπάρχει νέα έκδοση. Τα δεδομένα σου μένουν. <button className="btn small" onClick={() => void reload?.(true)}>Ενημέρωση</button></div>}

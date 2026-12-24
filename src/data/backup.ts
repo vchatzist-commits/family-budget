@@ -2,7 +2,9 @@ import { isDay, isMonth, todayInAthens } from '../domain/dates';
 import { emptyData, STORES, type Data } from '../domain/types';
 
 export const BACKUP_FORMAT = 'tameio-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
+/** Πίνακες που δεν υπήρχαν σε παλιότερα αντίγραφα, με την έκδοση που προστέθηκαν. */
+const ADDED_IN: Partial<Record<keyof Data, number>> = { forecasts: 2, frozenMonths: 2 };
 
 export interface Backup { format: string; version: number; exportedAt: string; data: Data }
 
@@ -40,6 +42,8 @@ const SHAPE: Record<keyof Data, Record<string, (v: unknown) => boolean>> = {
   holidays: { date: isDay, name: str, action: oneOf('add', 'remove') },
   cycles: { month: isMonth, limit: int, decided: bool },
   settings: { value: (v) => str(v) || int(v) },
+  forecasts: { month: isMonth, line: str, amount: int },
+  frozenMonths: { month: isMonth, values: (v) => typeof v === 'object' && !!v && Object.values(v).every(int) },
 };
 const COMMON = { id: str, createdAt: str, updatedAt: str, deletedAt: nul(str) };
 
@@ -52,7 +56,7 @@ export function readBackup(text: string): Backup {
   if (!str(b.exportedAt) || Number.isNaN(Date.parse(b.exportedAt))) throw new Error('Το αντίγραφο είναι κατεστραμμένο (ημερομηνία).');
   const data = emptyData();
   for (const s of STORES) {
-    const xs: unknown = b.data[s];
+    const xs: unknown = b.data[s] ?? (b.version < (ADDED_IN[s] ?? 1) ? [] : undefined);
     if (!Array.isArray(xs)) throw new Error(`Το αντίγραφο είναι ελλιπές (${s}).`);
     const ids = new Set<string>();
     for (const r of xs as R[]) {
@@ -63,5 +67,5 @@ export function readBackup(text: string): Backup {
     (data as unknown as Record<string, unknown>)[s] = xs;
   }
   if (!data.settings.some((x) => x.id === 'startDate')) throw new Error('Το αντίγραφο δεν περιέχει ρυθμίσεις.');
-  return { ...b, data };
+  return { ...b, version: BACKUP_VERSION, data };
 }

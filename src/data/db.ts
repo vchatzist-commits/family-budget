@@ -6,17 +6,18 @@ import { emptyData, STORES, type Change, type Data } from '../domain/types';
  * Για αλλαγή δομής αύξησε το DB_VERSION και πρόσθεσε νέο βήμα `if (oldVersion < N)`.
  */
 export const DB_NAME = 'tameio';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 export type DB = IDBPDatabase;
 
 export function openDb(name = DB_NAME): Promise<DB> {
   return openDB(name, DB_VERSION, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
-        for (const s of STORES) db.createObjectStore(s, { keyPath: 'id' });
+        for (const s of ['accounts', 'categories', 'transactions', 'plans', 'salaryExpectations', 'holidays', 'cycles', 'settings']) db.createObjectStore(s, { keyPath: 'id' });
         // Στοιχεία μόνο αυτής της συσκευής (τελευταίος λογαριασμός, τελευταίο αντίγραφο, θέμα). Δεν συγχρονίζονται.
         db.createObjectStore('meta');
       }
+      if (oldVersion < 2) for (const s of ['forecasts', 'frozenMonths']) db.createObjectStore(s, { keyPath: 'id' });
     },
     blocking(_c, _b, event) { (event.target as IDBDatabase).close(); },
   });

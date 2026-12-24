@@ -234,6 +234,15 @@ const scenarios = {
     await t.expense('1.234', 'Προσωπικά');
     await t.text('Ξόδεψες 1.234,00 €');
     await t.shot('12-desktop');
+    await page.goto(`${URL0}#/provlepsi/2027`);
+    await page.locator('.year-table').getByRole('button', { name: /Σούπερ μάρκετ, Μάρτιος 2027/ }).click();
+    await page.locator('dialog input').fill('400');
+    await t.btn('Ίδιο ποσό έως τον Δεκέμβριο').click();
+    await page.locator('.year-table tr', { hasText: 'Σούπερ μάρκετ' }).getByText('4.000,00').waitFor();
+    await page.waitForTimeout(200); await t.noOverflow('πίνακας');
+    assert.ok(await page.evaluate(() => { const s = document.querySelector('.scroll'); return s.scrollWidth <= s.clientWidth; }), 'ο πίνακας έτους χωρά στα 1280');
+    await page.screenshot({ path: 'screenshots/18-pinakas.png', fullPage: true });
+    await page.goto(`${URL0}#/`);
     // Υπενθύμιση αντιγράφου μετά από 7 ημέρες, εκπρόθεσμη δόση
     await t.at('2027-01-05'); await page.reload();
     await t.text('Δεν έχεις πάρει ακόμα αντίγραφο');
@@ -241,11 +250,67 @@ const scenarios = {
     await t.done();
   },
 
+  async 'ετήσια πρόβλεψη (iPhone)'() {
+    const t = await open(iphone, '2026-12-24');
+    const { page } = t;
+    await t.setup();
+    await page.goto(`${URL0}#/ypoxreoseis`);
+    await t.btn('Νέο πάγιο').click();
+    await page.getByLabel('Περιγραφή').fill('Ενοίκιο');
+    await page.getByLabel('Ποσό', { exact: true }).fill('300');
+    await t.btn('Λογαριασμοί').click();
+    await page.getByLabel('Πρώτη ημερομηνία').fill('2027-01-05');
+    await t.btn('Αποθήκευση').click();
+    await page.getByRole('link', { name: 'Πρόβλεψη' }).click();
+    await t.text('Μετράει από Δεκέμβριος 2026');
+    assert.equal(await page.getByText('χωρίς στοιχεία', { exact: true }).count(), 11);
+    await page.getByRole('link', { name: 'Επόμενο έτος' }).click();
+    await t.figure('14.400,00 €'); // 12 × (1500 − 300)
+    await t.text('Λείπουν εκτιμήσεις');
+    await page.getByRole('link', { name: /Ιανουάριος 2027/ }).click();
+    await page.getByRole('button', { name: /Σούπερ μάρκετ/ }).click();
+    await page.getByLabel('Πρόβλεψη', { exact: true }).last().fill('400');
+    await t.btn('Ίδιο ποσό έως τον Δεκέμβριο').click();
+    await t.figure('800,00 €');
+    await page.getByRole('button', { name: /Λογαριασμοί/ }).click();
+    await page.locator('dialog input').fill('350');
+    await t.shot('14-provlepsi-forma');
+    await t.btn('Αποθήκευση').click();
+    await t.figure('750,00 €');
+    await t.shot('15-provlepsi-minas');
+    await page.goto(`${URL0}#/provlepsi/2027-07`);
+    await page.getByRole('button', { name: /Έκτακτα/ }).click();
+    await page.locator('dialog input').fill('2500');
+    await t.btn('Αποθήκευση').click();
+    await t.text('Αναμενόμενο έλλειμμα');
+    await page.getByRole('link', { name: 'Πίσω' }).click();
+    await t.figure('7.050,00 €'); // 14400 − 4800 − 50 − 2500
+    await t.shot('16-provlepsi-etos');
+    await page.locator('.chart svg').scrollIntoViewIfNeeded();
+    await page.locator('.chart rect').nth(6).click();
+    await t.text('▼ έλλειμμα 1.700,00 €');
+    await page.locator('.chart').screenshot({ path: 'screenshots/17-grafima.png' });
+    // Αντιγραφή στο 2028
+    await page.getByRole('link', { name: 'Επόμενο έτος' }).click();
+    await t.btn('Αντιγραφή των τιμών μου από το 2027').click();
+    await t.btn('Αντιγραφή').click();
+    await t.figure('7.050,00 €');
+    await t.btn('Αναίρεση').click();
+    await t.figure('14.400,00 €');
+    // Ο πίνακας 12 στηλών δεν εμφανίζεται στο κινητό
+    assert.equal(await page.locator('.year-table').isVisible(), false);
+    // Αλλαγή μήνα: ο Ιανουάριος παγώνει και δείχνει πραγματικά
+    await t.at('2027-02-03'); await page.reload();
+    await page.goto(`${URL0}#/provlepsi/2027-01`);
+    await page.getByRole('button', { name: /Σούπερ μάρκετ/ }).getByText('+400,00 €').waitFor();
+    await t.done();
+  },
+
   async 'μικρό iPhone, όλες οι οθόνες'() {
     const t = await open({ ...iphone, viewport: { width: 320, height: 568 } }, '2026-12-24');
     const { page } = t;
     await t.setup('123456,78');
-    for (const r of ['', 'kiniseis', 'ypoxreoseis', 'rythmiseis', 'rythmiseis/misthos', 'rythmiseis/logariasmoi', 'rythmiseis/katigories', 'rythmiseis/argies', 'rythmiseis/antigrafo']) {
+    for (const r of ['', 'kiniseis', 'ypoxreoseis', 'provlepsi', 'provlepsi/2027', 'provlepsi/2027-03', 'rythmiseis', 'rythmiseis/misthos', 'rythmiseis/logariasmoi', 'rythmiseis/katigories', 'rythmiseis/argies', 'rythmiseis/antigrafo']) {
       await page.goto(`${URL0}#/${r}`); await page.waitForTimeout(60); await t.noOverflow(r);
     }
     await page.goto(`${URL0}#/`);

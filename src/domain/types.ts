@@ -67,6 +67,11 @@ export interface HolidayRec extends Rec, HolidayChange {}
 /** Κύκλος που έκλεισε με την επιβεβαίωση του μισθού του μήνα. */
 export interface CycleRec extends Rec { month: Month; limit: Cents; decided: boolean }
 
+/** Δική σου πρόβλεψη: αντικαθιστά την αυτόματη. line: 'salary', 'income' ή id κατηγορίας. */
+export interface ForecastRec extends Rec { month: Month; line: string; amount: Cents }
+/** Αυτόματες προβλέψεις μήνα που τελείωσε, όπως ήταν τότε. */
+export interface FrozenMonth extends Rec { month: Month; values: Record<string, Cents> }
+
 export type SettingKey = 'startDate' | 'firstSalaryMonth' | 'dailyLimit' | 'salaryMin';
 export interface Setting extends Rec { value: string | number }
 
@@ -79,11 +84,13 @@ export interface Data {
   holidays: HolidayRec[];
   cycles: CycleRec[];
   settings: Setting[];
+  forecasts: ForecastRec[];
+  frozenMonths: FrozenMonth[];
 }
 export type StoreName = keyof Data;
-export const STORES: StoreName[] = ['accounts', 'categories', 'transactions', 'plans', 'salaryExpectations', 'holidays', 'cycles', 'settings'];
+export const STORES: StoreName[] = ['accounts', 'categories', 'transactions', 'plans', 'salaryExpectations', 'holidays', 'cycles', 'settings', 'forecasts', 'frozenMonths'];
 export const emptyData = (): Data => ({
-  accounts: [], categories: [], transactions: [], plans: [], salaryExpectations: [], holidays: [], cycles: [], settings: [],
+  accounts: [], categories: [], transactions: [], plans: [], salaryExpectations: [], holidays: [], cycles: [], settings: [], forecasts: [], frozenMonths: [],
 });
 
 export type Change = { [S in StoreName]: { store: S; rec: Data[S][number] } }[StoreName];

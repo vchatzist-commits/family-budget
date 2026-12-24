@@ -7,6 +7,7 @@ const PATHS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   list: 'M4 6h16M4 12h16M4 18h10',
   due: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',
+  trend: 'M4 18l5-6 4 3 7-9M15 6h5v5',
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   plus: 'M12 5v14M5 12h14',
   back: 'M15 5l-7 7 7 7',
@@ -53,12 +54,12 @@ export function Sheet({ title, children, onSubmit }: { title: string; children: 
   );
 }
 
-export function Confirm({ title, text, action, onYes }: { title: string; text: ReactNode; action: string; onYes: () => unknown }) {
+export function Confirm({ title, text, action, onYes, danger = true }: { title: string; text: ReactNode; action: string; onYes: () => unknown; danger?: boolean }) {
   const { closeSheet } = useStore();
   return (
     <Sheet title={title} onSubmit={async () => { await onYes(); }}>
       <div className="prose">{text}</div>
-      <button className="btn danger">{action}</button>
+      <button className={`btn ${danger ? 'danger' : 'primary'}`}>{action}</button>
       <button type="button" className="btn quiet" onClick={closeSheet}>Άκυρο</button>
     </Sheet>
   );

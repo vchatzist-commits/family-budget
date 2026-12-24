@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { flushSync } from 'react-dom';
 import { applyChanges, revert } from '../domain/actions';
 import { todayInAthens, type Day } from '../domain/dates';
+import { freezePastMonths } from '../domain/forecast';
 import { emptyData, type Change, type Data } from '../domain/types';
 import { loadAll, loadMeta, openDb, replaceAll, saveMeta, writeChanges, type DB, type Meta } from './db';
 
@@ -95,6 +96,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (message) setToast({ text: message, undo: undoable ? () => { void commit(revert(before, changes), 'Έγινε αναίρεση'); } : undefined });
     return true;
   }, [put]);
+
+  // Όταν αλλάζει ο μήνας, κρατιούνται οι προβλέψεις όσων τελείωσαν.
+  const data = state?.data;
+  useEffect(() => {
+    const changes = data ? freezePastMonths(data, today) : [];
+    if (changes.length) void commit(changes);
+  }, [data, today, commit]);
 
   const setMeta = useCallback((m: Partial<Meta>) => {
     const meta = { ...cur.current.meta, ...m };
