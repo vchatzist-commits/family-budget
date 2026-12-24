@@ -74,7 +74,7 @@ export interface ForecastRec extends Rec { month: Month; line: string; amount: C
 /** Αυτόματες προβλέψεις μήνα που τελείωσε, όπως ήταν τότε. */
 export interface FrozenMonth extends Rec { month: Month; values: Record<string, Cents> }
 
-export type SettingKey = 'startDate' | 'firstSalaryMonth' | 'dailyLimit' | 'salaryMin' | 'salaryAccountId';
+export type SettingKey = 'startDate' | 'firstSalaryMonth' | 'dailyLimit' | 'salaryMin' | 'salaryAccountId' | 'firstCycleStart' | 'firstCycleSpent';
 export interface Setting extends Rec { value: string | number }
 
 export interface Data {

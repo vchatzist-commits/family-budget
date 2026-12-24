@@ -190,6 +190,15 @@ const scenarios = {
     const { page } = t;
     await t.setup();
     await t.text('22 ημέρες έως τον μισθό');
+    await t.text('Να μετρά από τον προηγούμενο μισθό, 15/12/2026;');
+    const perDay = await page.locator('.figure').innerText();
+    await t.btn('Ρύθμιση').click();
+    await page.getByLabel('Έξοδα πριν από την εφαρμογή').fill('400');
+    await t.shot('21-periodos');
+    await t.btn('Αποθήκευση').click();
+    await page.locator('.limit-row', { hasText: 'Πλεόνασμα 100,00 €' }).waitFor(); // 10 × 50 − 400
+    assert.equal(await page.locator('.figure').innerText(), perDay);
+    assert.equal(await t.btn('Ρύθμιση').count(), 0);
     await page.goto(`${URL0}#/ypoxreoseis`);
     await t.btn('Νέες δόσεις').click();
     await page.getByLabel('Περιγραφή').fill('Πλυντήριο');

@@ -133,6 +133,31 @@ export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month } | {
   );
 }
 
+/** Από πότε μετρά ο πρώτος κύκλος, και πόσα είχαν ξοδευτεί πριν από την εφαρμογή. */
+export function FirstCycleForm() {
+  const { data, commit, closeSheet } = useStore();
+  const { startDate } = E.getConfig(data)!;
+  const fc = E.firstCycle(data);
+  const [date, setDate] = useState<Day | ''>(fc.asked ? fc.start : E.paydayBeforeStart(data));
+  const money = useMoney(fc.asked ? fc.spent : null);
+  const [error, setError] = useState<string | null>(null);
+  const earlier = !!date && date < startDate;
+  const save = async () => {
+    if (!date) return setError('Διάλεξε ημερομηνία.');
+    if (date > startDate) return setError(`Ξεκίνησες την εφαρμογή στις ${formatDay(startDate)}. Διάλεξε αυτή την ημέρα ή νωρίτερα.`);
+    if (earlier && money.cents === null) return setError('Γράψε πόσα ξόδεψες, έστω περίπου. Αν δεν ξόδεψες τίποτα, βάλε 0.');
+    if (await commit([A.setSetting(data, 'firstCycleStart', date), A.setSetting(data, 'firstCycleSpent', earlier ? money.cents! : 0)], 'Αποθηκεύτηκε')) closeSheet();
+  };
+  return (
+    <Sheet title="Αρχή τρέχουσας περιόδου" onSubmit={save}>
+      <Field label="Η περίοδος μετρά από"><DateInput label="Αρχή περιόδου" value={date} onChange={setDate} max={startDate} /></Field>
+      {earlier && <Field label={`Όλα τα έξοδα από ${formatDay(date)} έως ${formatDay(addDays(startDate, -1))}`} hint="Μαζί με λογαριασμούς και δόσεις που πλήρωσες, χωρίς όσα έχεις περάσει ήδη εδώ. Μετράνε στο όριο, αλλά δεν αλλάζουν τα υπόλοιπα."><MoneyInput m={money} big autoFocus label="Έξοδα πριν από την εφαρμογή" /></Field>}
+      <ErrorText>{error}</ErrorText>
+      <button className="btn primary">Αποθήκευση</button>
+    </Sheet>
+  );
+}
+
 /* ---------- Πάγια, δόσεις, επαναλαμβανόμενα έσοδα ---------- */
 
 export const FREQ: [Frequency, string][] = [['weekly', 'Κάθε εβδομάδα'], ['monthly', 'Κάθε μήνα'], ['bimonthly', 'Κάθε 2 μήνες'], ['quarterly', 'Κάθε 3 μήνες'], ['semiannual', 'Κάθε 6 μήνες'], ['annual', 'Κάθε χρόνο']];

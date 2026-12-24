@@ -8,7 +8,7 @@ import * as E from '../domain/engine';
 import { holidaysOf, salaryDate } from '../domain/holidays';
 import { formatMoney } from '../domain/money';
 import { emptyData, type Change, type Data } from '../domain/types';
-import { AccountForm, CategoryForm, PlanForm, SettleForm, TxForm } from './forms';
+import { AccountForm, CategoryForm, FirstCycleForm, PlanForm, SettleForm, TxForm } from './forms';
 import { AccountSelect, Confirm, DateInput, ErrorText, Field, Icon, lowerFirst, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
 import { nextMonths, Page, PlanRow } from './screens';
 
@@ -34,6 +34,7 @@ function Index() {
     <Page title="Ρυθμίσεις">
       <section className="card"><ul className="rows">
         <li><button className="row-item" onClick={() => openSheet(<LimitForm />)}><span className="grow"><b>Ημερήσιο όριο</b><small>Για όλα τα έξοδα</small></span><Money c={cfg.dailyLimit} /></button></li>
+        {!E.confirmedSalaries(data).length && <li><button className="row-item" onClick={() => openSheet(<FirstCycleForm />)}><span className="grow"><b>Αρχή τρέχουσας περιόδου</b><small>Από πότε μετρά το πλεόνασμα</small></span><span className="amount">{formatDay(E.firstCycle(data).start)}</span></button></li>}
         {link('misthos', 'Μισθός και άλλα έσοδα', `Ελάχιστο ${formatMoney(cfg.salaryMin)}`)}
         {link('logariasmoi', 'Λογαριασμοί', 'Υπόλοιπα, διορθώσεις, κάρτες')}
         {link('katigories', 'Κατηγορίες', 'Προσθήκη, μετονομασία, αρχείο')}

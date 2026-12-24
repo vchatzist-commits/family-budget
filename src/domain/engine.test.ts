@@ -117,6 +117,20 @@ describe('αρχική: ποσό ανά ημέρα βάσει χρημάτων �
     expect([b.perDay, b.vsLimitAtEnd]).toEqual([a.perDay, a.vsLimitAtEnd]);
     expect(b.vsLimitToday).toBe(3000);
   });
+  it('πρώτος κύκλος από τον προηγούμενο μισθό: μετρά στο όριο, όχι στα υπόλοιπα', () => {
+    let d = run(base(), spend(1500, '2026-12-24'));
+    const before = E.dailyStatus(d, '2026-12-24');
+    expect(E.paydayBeforeStart(d)).toBe('2026-12-15');
+    d = run(d, A.setSetting(d, 'firstCycleStart', '2026-12-15'), A.setSetting(d, 'firstCycleSpent', 40000));
+    const s = E.dailyStatus(d, '2026-12-24');
+    expect(s.cycle).toMatchObject({ start: '2026-12-15', days: 31, dayNumber: 10, daysLeft: 22 });
+    expect(s).toMatchObject({ perDay: before.perDay, available: before.available, vsLimitToday: 10 * 5000 - 40000 - 1500 });
+    // Κλείσιμο: 31 × 50 − 400 − 15 − 20 απλήρωτα
+    d = run(d, ...A.confirmSalary(d, '2027-01', { amount: 150000, date: '2027-01-15', accountId: 'bank' }));
+    expect(E.pendingCloses(d)[0]).toMatchObject({ start: '2026-12-15', days: 31, expenses: 41500, surplus: 155000 - 41500 - 2000 });
+    // Ο επόμενος κύκλος δεν κουβαλά το παλιό σύνολο.
+    expect(E.dailyStatus(d, '2027-01-16').spentBefore).toBe(0);
+  });
   it('ελλείμματα', () => {
     let d = base();
     d = run(d, ...A.correctBalance(d, 'bank', 50000, '2026-12-24'));

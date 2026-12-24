@@ -164,6 +164,21 @@ export function openBonuses(data: Data, upTo: Month): Bonus[] {
   return out;
 }
 
+/**
+ * Ο πρώτος κύκλος μπορεί να μετρά από τον μισθό πριν από την έναρξη της εφαρμογής. Τα έξοδα εκείνων των ημερών
+ * μπαίνουν ως ένα σύνολο: μετράνε στο όριο, όχι στα υπόλοιπα (έχουν ήδη αφαιρεθεί) ούτε στην πρόβλεψη.
+ */
+export function firstCycle(data: Data): { start: Day; spent: Cents; asked: boolean } {
+  const { startDate } = mustConfig(data);
+  const get = (k: SettingKey) => live(data.settings).find((s) => s.id === k)?.value;
+  const start = get('firstCycleStart');
+  const earlier = start !== undefined && String(start) < startDate;
+  return { start: earlier ? String(start) : startDate, spent: earlier ? Number(get('firstCycleSpent') ?? 0) : 0, asked: start !== undefined };
+}
+/** Η αναμενόμενη ημέρα του τελευταίου μισθού πριν από την έναρξη της εφαρμογής. */
+export const paydayBeforeStart = (data: Data): Day =>
+  salaryDate(addMonthsToMonth(mustConfig(data).firstSalaryMonth, -1), live(data.holidays));
+
 export interface Cycle {
   start: Day;
   /** Η ημέρα που αρχίζει ο επόμενος κύκλος. Αν ο μισθός καθυστερεί, η αυριανή. */
@@ -180,7 +195,7 @@ export interface Cycle {
 export function currentCycle(data: Data, today: Day): Cycle {
   const cfg = mustConfig(data);
   const last = confirmedSalaries(data).at(-1);
-  const start = last ? last.tx.date : cfg.startDate;
+  const start = last ? last.tx.date : firstCycle(data).start;
   const salaryMonth = last ? addMonthsToMonth(last.month, 1) : cfg.firstSalaryMonth;
   const salaryExpected = salaryDate(salaryMonth, live(data.holidays));
   const salaryDue = salaryExpected <= today;
@@ -225,7 +240,8 @@ export function dailyStatus(data: Data, today: Day): DailyStatus {
   const fromAvailable = (ts: Transaction[]) => ts.filter((t) => availableIds.has(t.accountId));
   const obligations = todays.filter(isObligationPayment);
   const spentToday = total(todays.filter((t) => !isObligationPayment(t)));
-  const spentBefore = total(expenses.filter((t) => t.date >= cycle.start && t.date < today));
+  const prior = confirmedSalaries(data).length ? 0 : firstCycle(data).spent;
+  const spentBefore = prior + total(expenses.filter((t) => t.date >= cycle.start && t.date < today));
   const unpaid = sum(unpaidObligations(data, addDays(cycle.next, -1)).map((o) => o.amount));
   const paidToday = total(obligations);
   const r = computeDaily({
@@ -276,13 +292,13 @@ export function closedCycle(data: Data, rec: CycleRec): ClosedCycle | null {
   const salaries = confirmedSalaries(data);
   const i = salaries.findIndex((s) => s.month === rec.month);
   if (i < 0) return null;
-  const start = i === 0 ? mustConfig(data).startDate : salaries[i - 1]!.tx.date;
+  const start = i === 0 ? firstCycle(data).start : salaries[i - 1]!.tx.date;
   const next = salaries[i]!.tx.date;
   const days = daysBetween(start, next);
   if (days <= 0) return null;
   const end = addDays(next, -1);
   const txs = live(data.transactions);
-  const expenses = sum(txs.filter((t) => t.kind === 'expense' && t.date >= start && t.date <= end).map((t) => t.amount));
+  const expenses = (i === 0 ? firstCycle(data).spent : 0) + sum(txs.filter((t) => t.kind === 'expense' && t.date >= start && t.date <= end).map((t) => t.amount));
   const unpaid = sum(unpaidObligations(data, end, end).map((o) => o.amount));
   const moves = txs.filter((t) => t.link?.type === 'cycleClose' && t.link.month === rec.month);
   const moved = sum(moves.map((t) => t.amount));

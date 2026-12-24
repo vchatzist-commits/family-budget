@@ -5,7 +5,7 @@ import { addDays, addMonths, daysBetween, formatDay, formatMonth, todayInAthens,
 import * as E from '../domain/engine';
 import { formatMoney } from '../domain/money';
 import type { Plan, Transaction } from '../domain/types';
-import { FREQ, PlanForm, SettleForm, TxForm } from './forms';
+import { FirstCycleForm, FREQ, PlanForm, SettleForm, TxForm } from './forms';
 import { AccountSelect, DateInput, ErrorText, Field, Icon, Money, MoneyInput, useAccounts, useMoney } from './kit';
 
 export const Page = ({ title, back, wide, children }: { title: string; back?: string; wide?: boolean; children: ReactNode }) => (
@@ -92,7 +92,7 @@ function Explain({ s }: { s: E.DailyStatus }) {
       <p className="sub">Έως σήμερα, βάσει ορίου</p>
       <dl>
         <dt>{formatMoney(s.limit)} × {days(s.cycle.dayNumber)}</dt><dd>{formatMoney(s.limit * s.cycle.dayNumber)}</dd>
-        <dt>Όλα τα έξοδα του κύκλου</dt><dd>{formatMoney(-spent)}</dd>
+        <dt>Όλα τα έξοδα από {formatDay(s.cycle.start)}</dt><dd>{formatMoney(-spent)}</dd>
       </dl>
       <p className="sub">Στον μισθό, αν τηρήσεις το όριο</p>
       <dl>
@@ -118,6 +118,10 @@ function Notices({ s }: { s: E.DailyStatus }) {
           <button className="btn small" onClick={() => openSheet(<SettleForm salaryMonth={s.cycle.salaryMonth} />)}>Επιβεβαίωση</button></div>
       )}
       {closes.length > 0 && <div className="notice"><p><b>Έκλεισε ο κύκλος</b> {formatDay(closes[0]!.start)} – {formatDay(closes[0]!.end)}.</p><a className="btn small" href="#/kleisimo">Δες το περίσσευμα</a></div>}
+      {!E.confirmedSalaries(data).length && !E.firstCycle(data).asked && E.paydayBeforeStart(data) < s.cycle.start && (
+        <div className="notice"><p>Η περίοδος μετρά από {formatDay(s.cycle.start)}. Να μετρά από τον προηγούμενο μισθό, {formatDay(E.paydayBeforeStart(data))};</p>
+          <button className="btn small" onClick={() => openSheet(<FirstCycleForm />)}>Ρύθμιση</button></div>
+      )}
       {bonuses.map((b) => (
         <div className="notice" key={b.month}><p><b>{b.name}</b> {formatMoney(b.amount)}. Μπήκε;</p>
           <button className="btn small" onClick={() => openSheet(<SettleForm bonus={b} />)}>Επιβεβαίωση</button></div>
