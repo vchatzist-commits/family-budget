@@ -37,8 +37,8 @@ describe('αυτόματη πρόβλεψη', () => {
     expect(row('cat-5')).toEqual(Array(12).fill(30000));
     expect(row('cat-6')).toEqual([5000, 5000, ...Array(10).fill(0)]);
     expect(row('income')).toEqual([20000, 0, 0, 20000, 0, 0, 20000, 0, 0, 20000, 0, 0]);
-    expect(row('salary')).toEqual(Array(12).fill(150000));
-    expect(y.forecast).toEqual({ income: 1880000, expenses: 370000, net: 1510000 });
+    expect(row('salary').reduce((a, b) => a + b)).toBe(14 * 150000);
+    expect(y.forecast).toEqual({ income: 2180000, expenses: 370000, net: 1810000 });
   });
   it('η δική σου τιμή αντικαθιστά, δεν προστίθεται, και επιστρέφει στην αυτόματη', () => {
     let d = start();
@@ -50,7 +50,7 @@ describe('αυτόματη πρόβλεψη', () => {
   it('μήνες πριν από την έναρξη: χωρίς στοιχεία και εκτός συνόλων', () => {
     const y = F.yearView(start(), 2026, '2026-11-05');
     expect(y.months.slice(0, 10).every((m) => m.state === 'none' && m.balance === null)).toBe(true);
-    expect(y.forecast).toEqual({ income: 300000, expenses: 30000, net: 270000 });
+    expect(y.forecast).toEqual({ income: 450000, expenses: 30000, net: 420000 });
   });
 });
 
@@ -111,14 +111,14 @@ describe('πραγματικό, διαφορά, αναμενόμενο', () => {
   });
   it('μισθός που δεν επιβεβαιώθηκε στον μήνα του περνά στον τρέχοντα', () => {
     const d = start();
-    expect(cell(d, '2026-12', 'salary', '2026-12-02')).toMatchObject({ carried: 150000, expected: 300000 });
-    expect(cell(salary(d, '2026-11', '2026-12-02'), '2026-12', 'salary', '2026-12-02')).toMatchObject({ actual: 150000, expected: 300000 });
+    expect(cell(d, '2026-12', 'salary', '2026-12-02')).toMatchObject({ carried: 150000, expected: 450000 });
+    expect(cell(salary(d, '2026-11', '2026-12-02'), '2026-12', 'salary', '2026-12-02')).toMatchObject({ actual: 150000, expected: 450000 });
   });
   it('αναμενόμενο έτους = περασμένα πραγματικά + τρέχων + μελλοντικά', () => {
     let d = salary(start(), '2026-11', '2026-11-13');
     d = run(d, spend(70000, '2026-11-20'), ...F.setForecast(d, '2026-12', 'cat-1', 40000));
     const y = F.yearView(d, 2026, '2026-12-10');
-    expect(y.expected).toEqual({ income: 300000, expenses: 70000 + 40000 + 30000, net: 160000 });
+    expect(y.expected).toEqual({ income: 450000, expenses: 70000 + 40000 + 30000, net: 310000 });
   });
 });
 
@@ -129,13 +129,13 @@ describe('υπόλοιπα στο τέλος κάθε μήνα', () => {
     const today = '2026-12-10';
     const y26 = F.yearView(d, 2026, today);
     expect(y26.months[10]!.balance).toBe(300000 + 150000 - 20000);
-    expect(y26.months[11]!.balance).toBe(430000 + 150000 - 30000);
+    expect(y26.months[11]!.balance).toBe(430000 + 300000 - 30000);
     const y27 = F.yearView(d, 2027, today);
-    expect(y27.months[0]!.balance).toBe(550000 + 120000);
-    expect(y27.months[11]!.balance).toBe(550000 + 12 * 120000);
-    expect(F.yearView(d, 2028, today).months[0]!.balance).toBe(550000 + 13 * 120000);
+    expect(y27.months[0]!.balance).toBe(700000 + 120000);
+    expect(y27.months[11]!.balance).toBe(700000 + 12 * 120000 + 300000);
+    expect(F.yearView(d, 2028, today).months[0]!.balance).toBe(700000 + 13 * 120000 + 300000);
     // Ό,τι έχει ήδη πληρωθεί μέσα στον μήνα δεν αλλάζει το αναμενόμενο τέλος του.
-    expect(month(settle(d, 'rent', 0, today, 30000), '2026-12', today).balance).toBe(550000);
+    expect(month(settle(d, 'rent', 0, today, 30000), '2026-12', today).balance).toBe(700000);
   });
 });
 
@@ -212,5 +212,50 @@ describe('παλιά δεδομένα', () => {
     expect(E.balances(got)).toEqual(E.balances(d));
     expect(await v2.get('meta', 'device')).toEqual({ lastAccountId: 'bank' });
     v2.close();
+  });
+});
+
+describe('14 μισθοί', () => {
+  const y = (d: Data, year = 2027) => F.yearView(d, year, '2026-11-05').months.map((m) => m.cells.find((c) => c.line === 'salary')!.forecast / 150000);
+  it('2 τον Δεκέμβριο, 1,5 τον Απρίλιο και τον Ιούλιο', () => {
+    expect(y(start())).toEqual([1, 1, 1, 1.5, 1, 1, 1.5, 1, 1, 1, 1, 2]);
+    expect(y(start()).reduce((a, b) => a + b)).toBe(14);
+  });
+  it('ποσό που ορίστηκε για τον μήνα είναι το σύνολο, δεν προστίθεται ξανά δώρο', () => {
+    const d = run(start(), { store: 'salaryExpectations', rec: { ...A.base(), month: '2027-12', amount: 330000 } });
+    expect(E.expectedSalary(d, '2027-12')).toEqual({ total: 330000, salary: 165000, bonus: 165000 });
+    expect(E.splitSalary(100001, '2027-04')).toEqual({ total: 100001, bonus: 33334, salary: 66667 });
+  });
+  it('το δώρο μπαίνει ξεχωριστά: ίδιο αναμενόμενο, ίδιος κύκλος και όριο', () => {
+    let d = salary(salary(start(), '2026-11', '2026-11-13'), '2026-12', '2026-12-15');
+    const today = '2026-12-21';
+    expect(cell(d, '2026-12', 'salary', today)).toMatchObject({ forecast: 300000, actual: 150000, expected: 300000 });
+    const before = E.dailyStatus(d, today);
+    expect(E.openBonuses(d, '2026-12')).toMatchObject([{ month: '2026-12', amount: 150000 }]);
+    d = run(d, ...A.confirmBonus(d, '2026-12', { amount: 155000, date: today, accountId: 'bank' }));
+    expect(cell(d, '2026-12', 'salary', today)).toMatchObject({ actual: 305000, expected: 305000, diff: 5000 });
+    expect(cell(d, '2026-12', 'income', today).actual).toBe(0);
+    const after = E.dailyStatus(d, today);
+    expect(after.cycle).toEqual(before.cycle);
+    expect(after.cycleAmount).toBe(before.cycleAmount);
+    expect(E.openBonuses(d, '2026-12')).toEqual([]);
+    expect(A.confirmBonus(d, '2026-12', { amount: 1, date: today, accountId: 'bank' })).toEqual([]);
+    expect(readBackup(makeBackup(d).text).data).toEqual(d);
+  });
+  it('δώρο που καθυστερεί ή έρχεται νωρίτερα μετράει μία φορά', () => {
+    const all = (d: Data, today: string) => F.yearView(d, 2027, today).expected.income;
+    let d = salary(salary(start(), '2026-11', '2026-11-13'), '2026-12', '2026-12-15');
+    d = run(d, ...A.confirmBonus(d, '2026-12', { amount: 150000, date: '2026-12-21', accountId: 'bank' }));
+    for (const [m, day] of [['2027-01', '2027-01-15'], ['2027-02', '2027-02-15'], ['2027-03', '2027-03-12']] as const) d = salary(d, m, day);
+    const early = run(d, ...A.confirmBonus(d, '2027-04', { amount: 75000, date: '2027-03-30', accountId: 'bank' }));
+    expect(all(d, '2027-03-31')).toBe(14 * 150000);
+    expect(all(early, '2027-03-31')).toBe(14 * 150000);
+    const april = salary(d, '2027-04', '2027-04-15');
+    expect(cell(april, '2027-05', 'salary', '2027-05-03')).toMatchObject({ carried: 75000, expected: 225000 });
+    expect(all(run(april, ...A.confirmBonus(april, '2027-04', { amount: 75000, date: '2027-05-03', accountId: 'bank' })), '2027-05-03')).toBe(14 * 150000);
+  });
+  it('δώρο μήνα πριν από την έναρξη των μισθών δεν ζητείται', () => {
+    const d = run(start(), ...[A.setSetting(start(), 'firstSalaryMonth', '2027-01')]);
+    expect(E.openBonuses(d, '2027-03')).toEqual([]);
   });
 });

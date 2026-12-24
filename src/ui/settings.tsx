@@ -3,13 +3,13 @@ import { applyTheme, useStore } from '../data/store';
 import { makeBackup, readBackup, type Backup } from '../data/backup';
 import type { Meta } from '../data/db';
 import * as A from '../domain/actions';
-import { formatDay, formatMonth, todayInAthens, weekdayName, type Day, type Month } from '../domain/dates';
+import { addMonthsToMonth, formatDay, formatMonth, todayInAthens, weekdayName, type Day, type Month } from '../domain/dates';
 import * as E from '../domain/engine';
 import { holidaysOf, salaryDate } from '../domain/holidays';
 import { formatMoney } from '../domain/money';
 import { emptyData, type Change, type Data } from '../domain/types';
-import { AccountForm, CategoryForm, PlanForm } from './forms';
-import { Confirm, DateInput, ErrorText, Field, Icon, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
+import { AccountForm, CategoryForm, PlanForm, SettleForm } from './forms';
+import { Confirm, DateInput, ErrorText, Field, Icon, lowerFirst, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
 import { nextMonths, Page, PlanRow } from './screens';
 
 export function Settings({ sub }: { sub: string }) {
@@ -102,6 +102,7 @@ function SalarySettings() {
   const cfg = E.getConfig(data)!;
   const c = E.currentCycle(data, today);
   const holidays = E.live(data.holidays);
+  const bonuses = E.openBonuses(data, addMonthsToMonth(today.slice(0, 7), 12));
   const incomes = E.live(data.plans).filter((p) => p.type === 'income');
   return (
     <Page title="Μισθός και άλλα έσοδα" back="rythmiseis">
@@ -111,10 +112,13 @@ function SalarySettings() {
       <section className="card"><div className="card-head"><h2>Άλλα επαναλαμβανόμενα έσοδα</h2><button className="btn small" onClick={() => openSheet(<PlanForm type="income" />)}>Νέο έσοδο</button></div>
         {incomes.length ? <ul className="rows">{incomes.map((p) => <PlanRow key={p.id} p={p} />)}</ul> : <p className="empty">Π.χ. ενοίκιο που εισπράττεις. Για έκτακτο έσοδο, πήγαινε στις Κινήσεις και πάτα «Έσοδο».</p>}
       </section>
+      {bonuses.length > 0 && <section className="card"><h2>Δώρα και επίδομα αδείας</h2><p className="muted">Μαζί με τους 12 μισθούς κάνουν 14 τον χρόνο. Επιβεβαίωσέ τα όταν μπουν, ακόμα κι αν έρθουν νωρίτερα.</p>
+        <ul className="rows">{bonuses.map((b) => <li className="row-item" key={b.month}><span className="grow"><b>{b.name}</b><small>{formatMonth(b.month)}</small></span><Money c={b.amount} /><button className="btn small" aria-label={`Μπήκε: ${b.name}`} onClick={() => openSheet(<SettleForm bonus={b} />)}>Μπήκε</button></li>)}</ul>
+      </section>}
       <section className="card"><h2>Επόμενοι μισθοί</h2><p className="muted">Πάτησε έναν μήνα αν περιμένεις μεγαλύτερο ποσό.</p>
         <ul className="rows">{nextMonths(c.salaryMonth, 13).map((m) => {
           const d = salaryDate(m, holidays);
-          return <li key={m}><button className="row-item" onClick={() => openSheet(<SalaryAmountForm month={m} />)}><span className="grow"><b>{formatMonth(m)}</b><small>{weekdayName(d)} {formatDay(d)}</small></span><Money c={E.expectedSalary(data, m)} /></button></li>;
+          return <li key={m}><button className="row-item" onClick={() => openSheet(<SalaryAmountForm month={m} />)}><span className="grow"><b>{formatMonth(m)}</b><small>{weekdayName(d)} {formatDay(d)}{E.bonusName(m) && `, μαζί με ${lowerFirst(E.bonusName(m)!)}`}</small></span><Money c={E.expectedSalary(data, m).total} /></button></li>;
         })}</ul>
       </section>
     </Page>
@@ -123,10 +127,10 @@ function SalarySettings() {
 
 function SalaryAmountForm({ month }: { month?: Month }) {
   const { data, commit, closeSheet } = useStore();
-  const min = E.getConfig(data)!.salaryMin;
+  const min = month ? E.minSalaryTotal(data, month) : E.getConfig(data)!.salaryMin;
   const old = month && data.salaryExpectations.find((s) => s.month === month);
   const active = old && !old.deletedAt;
-  const m = useMoney(month ? E.expectedSalary(data, month) : min);
+  const m = useMoney(month ? E.expectedSalary(data, month).total : min);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     if (m.cents === null) return setError('Γράψε το ποσό, π.χ. 1.000,00.');
@@ -140,6 +144,8 @@ function SalaryAmountForm({ month }: { month?: Month }) {
   return (
     <Sheet title={month ? `Μισθός ${formatMonth(month)}` : 'Ελάχιστο ποσό μισθού'} onSubmit={save}>
       <MoneyInput m={m} big autoFocus /><ErrorText>{error}</ErrorText>
+      {month && E.bonusName(month) && <p className="note">Γράψε το σύνολο του μήνα: μισθός και {lowerFirst(E.bonusName(month)!)} μαζί.</p>}
+      {!month && <p className="muted">Βάλε έναν κανονικό μισθό. Τα δώρα και το επίδομα αδείας υπολογίζονται από αυτόν.</p>}
       <button className="btn primary">Αποθήκευση</button>
       {active && <button type="button" className="btn quiet" onClick={reset}>Επιστροφή στο ελάχιστο</button>}
     </Sheet>

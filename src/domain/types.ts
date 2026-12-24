@@ -25,6 +25,8 @@ export interface Category extends Rec { name: string; order: number; archived: b
 export type Link =
   /** Μισθός του μήνα */
   | { type: 'salary'; month: Month }
+  /** Δώρο ή επίδομα του μήνα: μετρά ως μισθός στην πρόβλεψη, αλλά δεν αρχίζει κύκλο */
+  | { type: 'bonus'; month: Month }
   /** Πληρωμή/είσπραξη της υπ' αριθμόν index επανάληψης ενός προγραμματισμένου ποσού */
   | { type: 'plan'; planId: string; index: number }
   /** Μεταφορά περισσεύματος του κύκλου που έκλεισε με τον μισθό του μήνα */

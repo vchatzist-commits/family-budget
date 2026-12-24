@@ -186,3 +186,5 @@ export function useHashRoute(): string {
   }, []);
   return h;
 }
+
+export const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('el') + s.slice(1);

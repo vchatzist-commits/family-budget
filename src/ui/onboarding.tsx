@@ -74,7 +74,7 @@ export function Onboarding() {
       <p className="muted">Βήμα 2 από 2</p><h1>Όριο και μισθός</h1>
       <section className="card form">
         <Field label="Ημερήσιο όριο για όλα τα έξοδα"><MoneyInput m={limit} /></Field>
-        <Field label="Ελάχιστο ποσό μισθού" hint="Χρησιμοποιείται ως αναμενόμενο. Το πραγματικό ποσό το επιβεβαιώνεις όταν μπει."><MoneyInput m={salary} /></Field>
+        <Field label="Ελάχιστο ποσό μισθού" hint="Βάλε έναν κανονικό μισθό, χωρίς δώρα. Το πραγματικό ποσό το επιβεβαιώνεις όταν μπει."><MoneyInput m={salary} /></Field>
         {askPrev
           ? <Field label="Ποιος είναι ο επόμενος μισθός που περιμένεις;"><select value={month} onChange={(e) => setMonth(e.target.value)}><option value={prev}>Αυτός που αναμενόταν {formatDay(salaryDate(prev))}</option><option value={next}>Ο επόμενος, {formatDay(salaryDate(next))}</option></select></Field>
           : <p>Επόμενος μισθός: <b>{formatDay(salaryDate(next))}</b></p>}

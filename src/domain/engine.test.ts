@@ -144,8 +144,8 @@ describe('μισθός και κύκλος', () => {
   });
   it('μεγαλύτερο αναμενόμενο ποσό για συγκεκριμένο μήνα', () => {
     const d = run(start(), { store: 'salaryExpectations', rec: { ...A.base(), month: '2027-06', amount: 200000 } });
-    expect(E.expectedSalary(d, '2027-05')).toBe(150000);
-    expect(E.expectedSalary(d, '2027-06')).toBe(200000);
+    expect(E.expectedSalary(d, '2027-05').total).toBe(150000);
+    expect(E.expectedSalary(d, '2027-06').total).toBe(200000);
   });
   it('έλεγχοι ημερομηνιών', () => {
     let d = start();

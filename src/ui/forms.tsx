@@ -92,15 +92,16 @@ function AdjustmentView({ tx }: { tx: Transaction }) {
 
 /* ---------- «Πληρώθηκε», «Μπήκε», μισθός ---------- */
 
-export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month }) {
+export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month } | { bonus: E.Bonus }) {
   const { data, today, commit, closeSheet, setMeta } = useStore();
   const occ = 'occ' in p ? p.occ : null;
   const month = 'salaryMonth' in p ? p.salaryMonth : null;
+  const bonus = 'bonus' in p ? p.bonus : null;
   const income = !occ || occ.plan.type === 'income';
-  const expected = occ ? occ.amount : E.expectedSalary(data, month!);
+  const expected = occ ? occ.amount : bonus ? bonus.amount : E.expectedSalary(data, month!).salary;
   const money = useMoney(expected);
   const cyc = E.currentCycle(data, today);
-  const [date, setDate] = useState<Day | ''>(!occ && cyc.salaryDue ? cyc.salaryExpected : today);
+  const [date, setDate] = useState<Day | ''>(month && cyc.salaryDue ? cyc.salaryExpected : today);
   const [accountId, setAccount] = useState(useDefaultAccount());
   const [error, setError] = useState<string | null>(null);
 
@@ -110,20 +111,20 @@ export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month }) {
     const s = { amount: money.cents, date, accountId };
     const err = A.validateTx(data, {
       ...s, kind: income ? 'income' : 'expense', categoryId: occ?.plan.categoryId ?? null,
-      link: occ ? { type: 'plan', planId: occ.plan.id, index: occ.index } : { type: 'salary', month: month! },
+      link: occ ? { type: 'plan', planId: occ.plan.id, index: occ.index } : bonus ? { type: 'bonus', month: bonus.month } : { type: 'salary', month: month! },
     }, today);
     if (err) return setError(err);
-    const changes = occ ? A.settleOccurrence(data, occ, s) : A.confirmSalary(data, month!, s);
+    const changes = occ ? A.settleOccurrence(data, occ, s) : bonus ? A.confirmBonus(data, bonus.month, s) : A.confirmSalary(data, month!, s);
     if (await commit(changes, `${income ? 'Μπήκε' : 'Πληρώθηκε'}: ${formatMoney(s.amount)}`)) {
       if (occ) setMeta({ lastAccountId: accountId });
       closeSheet();
-      if (!occ && E.pendingCloses(A.applyChanges(data, changes)).length) location.hash = '/kleisimo';
+      if (month && E.pendingCloses(A.applyChanges(data, changes)).length) location.hash = '/kleisimo';
     }
   };
 
   return (
-    <Sheet title={occ ? occ.plan.description : `Μισθός: ${formatMonth(month!)}`} onSubmit={save}>
-      <p className="muted">{occ ? `${income ? 'Αναμενόταν' : 'Λήξη'} ${formatDay(occ.date)}` : `Αναμενόμενη ημέρα ${formatDay(cyc.salaryExpected)}`} · {occ?.plan.isEstimate ? 'εκτίμηση ' : ''}{formatMoney(expected)}</p>
+    <Sheet title={occ ? occ.plan.description : bonus ? `${bonus.name} ${bonus.month.slice(0, 4)}` : `Μισθός: ${formatMonth(month!)}`} onSubmit={save}>
+      <p className="muted">{occ ? `${income ? 'Αναμενόταν' : 'Λήξη'} ${formatDay(occ.date)}` : bonus ? `Αναμενόμενο ${formatMonth(bonus.month)}` : `Αναμενόμενη ημέρα ${formatDay(cyc.salaryExpected)}`} · {occ?.plan.isEstimate ? 'εκτίμηση ' : ''}{formatMoney(expected)}</p>
       <Field label={income ? 'Πόσα μπήκαν πραγματικά;' : 'Πόσα πλήρωσες πραγματικά;'}><MoneyInput m={money} big autoFocus /></Field>
       <div className="two">
         <Field label={income ? 'Πότε μπήκαν;' : 'Πότε πληρώθηκε;'}><DateInput label="Ημερομηνία" value={date} onChange={setDate} max={today} /></Field>
@@ -131,7 +132,7 @@ export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month }) {
       </div>
       <ErrorText>{error}</ErrorText>
       <button className="btn primary">{income ? 'Επιβεβαίωση' : 'Πληρώθηκε'}</button>
-      <p className="muted">{occ ? (income ? 'Αν τελικά δεν μπήκε τίποτα, βάλε 0.' : 'Αν αυτή τη φορά δεν χρειαζόταν πληρωμή, βάλε 0.') : 'Με την επιβεβαίωση κλείνει ο τωρινός κύκλος και αρχίζει ο νέος, από την ημερομηνία που έβαλες.'}</p>
+      <p className="muted">{occ ? (income ? 'Αν τελικά δεν μπήκε τίποτα, βάλε 0.' : 'Αν αυτή τη φορά δεν χρειαζόταν πληρωμή, βάλε 0.') : bonus ? 'Αν ήρθε μαζί με τον μισθό και το έχεις ήδη βάλει στο ποσό του μισθού, βάλε 0. Δεν αλλάζει τον κύκλο ή το ημερήσιο όριο.' : 'Με την επιβεβαίωση κλείνει ο τωρινός κύκλος και αρχίζει ο νέος, από την ημερομηνία που έβαλες.'}</p>
     </Sheet>
   );
 }

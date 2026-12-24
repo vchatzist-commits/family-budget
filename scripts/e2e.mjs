@@ -122,7 +122,8 @@ const scenarios = {
     await t.at('2026-12-15'); await page.reload();
     await t.text('Μπήκε ο μισθός;');
     await t.shot('06-misthos');
-    await t.btn('Επιβεβαίωση').click();
+    await t.text('Δώρο Χριστουγέννων');
+    await page.locator('.notice.strong').getByRole('button').click();
     await page.getByLabel('Ποσό', { exact: true }).fill('1600');
     await page.locator('dialog').getByRole('button', { name: 'Επιβεβαίωση' }).click();
     await page.getByRole('heading', { name: 'Κλείσιμο κύκλου' }).waitFor();
@@ -265,7 +266,7 @@ const scenarios = {
     await t.text('Μετράει από Δεκέμβριος 2026');
     assert.equal(await page.getByText('χωρίς στοιχεία', { exact: true }).count(), 11);
     await page.getByRole('link', { name: 'Επόμενο έτος' }).click();
-    await t.figure('14.400,00 €'); // 12 × (1500 − 300)
+    await t.figure('17.400,00 €'); // 14 × 1500 − 12 × 300
     await t.text('Λείπουν εκτιμήσεις');
     await page.getByRole('link', { name: /Ιανουάριος 2027/ }).click();
     await page.getByRole('button', { name: /Σούπερ μάρκετ/ }).click();
@@ -284,19 +285,32 @@ const scenarios = {
     await t.btn('Αποθήκευση').click();
     await t.text('Αναμενόμενο έλλειμμα');
     await page.getByRole('link', { name: 'Πίσω' }).click();
-    await t.figure('7.050,00 €'); // 14400 − 4800 − 50 − 2500
+    await t.figure('10.050,00 €'); // 17400 − 4800 − 50 − 2500
     await t.shot('16-provlepsi-etos');
     await page.locator('.chart svg').scrollIntoViewIfNeeded();
     await page.locator('.chart rect').nth(6).click();
-    await t.text('▼ έλλειμμα 1.700,00 €');
+    await t.text('▼ έλλειμμα 950,00 €');
     await page.locator('.chart').screenshot({ path: 'screenshots/17-grafima.png' });
     // Αντιγραφή στο 2028
     await page.getByRole('link', { name: 'Επόμενο έτος' }).click();
     await t.btn('Αντιγραφή των τιμών μου από το 2027').click();
     await t.btn('Αντιγραφή').click();
-    await t.figure('7.050,00 €');
+    await t.figure('10.050,00 €');
     await t.btn('Αναίρεση').click();
-    await t.figure('14.400,00 €');
+    await t.figure('17.400,00 €');
+    // Επιβεβαίωση δώρου: έσοδο χωρίς αλλαγή κύκλου ή ορίου
+    await page.goto(`${URL0}#/`);
+    const daily = await page.locator('.figure').innerText();
+    await page.goto(`${URL0}#/rythmiseis/misthos`);
+    await page.getByRole('button', { name: /Δεκέμβριος 2027.*3.000,00 €/ }).waitFor();
+    await t.shot('19-dora');
+    await t.btn('Μπήκε: Δώρο Πάσχα').click();
+    await t.shot('20-doro');
+    await t.btn('Επιβεβαίωση').click();
+    await page.getByRole('button', { name: 'Μπήκε: Δώρο Πάσχα' }).waitFor({ state: 'detached' });
+    await page.goto(`${URL0}#/`);
+    await page.locator('.balances', { hasText: '4.750,00 €' }).waitFor();
+    assert.equal(await page.locator('.figure').innerText(), daily);
     // Ο πίνακας 12 στηλών δεν εμφανίζεται στο κινητό
     assert.equal(await page.locator('.year-table').isVisible(), false);
     // Αλλαγή μήνα: ο Ιανουάριος παγώνει και δείχνει πραγματικά

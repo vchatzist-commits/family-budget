@@ -1,5 +1,5 @@
 import { formatDay, formatMonthGen, type Day, type Month } from './dates';
-import { accountBalance, confirmedSalaries, getConfig, live, occKey, settlements, type ClosedCycle, type Occurrence } from './engine';
+import { accountBalance, bonusName, confirmedSalaries, getConfig, live, occKey, settlements, type ClosedCycle, type Occurrence } from './engine';
 import type { Cents } from './money';
 import type { Account, Category, Change, CycleRec, Data, Link, Plan, Rec, Setting, SettingKey, Transaction } from './types';
 
@@ -89,6 +89,13 @@ export function confirmSalary(data: Data, month: Month, s: Settle): Change[] {
     { store: 'transactions', rec: makeTx({ kind: 'income', ...s, note: `Μισθός ${formatMonthGen(month)}`, link }, id) },
     { store: 'cycles', rec: cycle },
   ];
+}
+
+/** Το δώρο είναι έσοδο που δεν αλλάζει τον κύκλο ή το ημερήσιο όριο. */
+export function confirmBonus(data: Data, month: Month, s: Settle): Change[] {
+  const id = `bonus-${month}`;
+  if (live(data.transactions).some((t) => t.id === id)) return [];
+  return [{ store: 'transactions', rec: makeTx({ kind: 'income', ...s, note: `${bonusName(month)} ${month.slice(0, 4)}`, link: { type: 'bonus', month } }, id) }];
 }
 
 /** «Πληρώθηκε» ή «Μπήκε». Το σταθερό αναγνωριστικό αποκλείει τη διπλή καταχώριση της ίδιας επανάληψης. */

@@ -50,7 +50,7 @@ export function Home() {
         <section className="card salary">
           <div>
             <h2>{cycle.salaryDue ? 'Ο μισθός δεν έχει επιβεβαιωθεί' : `${days(cycle.daysLeft)} έως τον μισθό`}</h2>
-            <p className="muted">{cycle.salaryDue ? 'Αναμενόταν ' : ''}{weekdayName(cycle.salaryExpected)} {formatDay(cycle.salaryExpected)} · {formatMoney(E.expectedSalary(data, cycle.salaryMonth))}</p>
+            <p className="muted">{cycle.salaryDue ? 'Αναμενόταν ' : ''}{weekdayName(cycle.salaryExpected)} {formatDay(cycle.salaryExpected)} · {formatMoney(E.expectedSalary(data, cycle.salaryMonth).salary)}</p>
           </div>
           {!cycle.salaryDue && <button className="btn small" onClick={() => openSheet(<SettleForm salaryMonth={cycle.salaryMonth} />)}>Μπήκε</button>}
         </section>
@@ -91,6 +91,7 @@ function Notices({ s }: { s: E.DailyStatus }) {
   const { data, meta, today, openSheet } = useStore();
   const closes = E.pendingCloses(data);
   const incomes = E.pendingIncomes(data, today);
+  const bonuses = E.openBonuses(data, today.slice(0, 7)).filter((b) => b.date <= today);
   const since = meta.lastBackupAt ? todayInAthens(new Date(meta.lastBackupAt)) : E.getConfig(data)!.startDate;
   const age = daysBetween(since, today);
   return (
@@ -100,6 +101,10 @@ function Notices({ s }: { s: E.DailyStatus }) {
           <button className="btn small" onClick={() => openSheet(<SettleForm salaryMonth={s.cycle.salaryMonth} />)}>Επιβεβαίωση</button></div>
       )}
       {closes.length > 0 && <div className="notice"><p><b>Έκλεισε ο κύκλος</b> {formatDay(closes[0]!.start)} – {formatDay(closes[0]!.end)}.</p><a className="btn small" href="#/kleisimo">Δες το περίσσευμα</a></div>}
+      {bonuses.map((b) => (
+        <div className="notice" key={b.month}><p><b>{b.name}</b> {formatMoney(b.amount)}. Μπήκε;</p>
+          <button className="btn small" onClick={() => openSheet(<SettleForm bonus={b} />)}>Επιβεβαίωση</button></div>
+      ))}
       {incomes.map((o) => (
         <div className="notice" key={E.occKey(o.plan.id, o.index)}><p><b>{o.plan.description}</b> {formatMoney(o.amount)}, αναμενόταν {formatDay(o.date)}</p>
           <button className="btn small" onClick={() => openSheet(<SettleForm occ={o} />)}>Μπήκε</button></div>

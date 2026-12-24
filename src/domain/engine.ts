@@ -127,10 +127,41 @@ export function confirmedSalaries(data: Data): Salary[] {
     .sort((a, b) => (a.month < b.month ? -1 : 1));
 }
 
-/** Αναμενόμενο ποσό: το ελάχιστο, εκτός αν έχει οριστεί μεγαλύτερο για τον μήνα. */
-export function expectedSalary(data: Data, month: Month): Cents {
+/** 14 μισθοί τον χρόνο: πόσοι επιπλέον μισθοί μπαίνουν σε ποιον μήνα. */
+const BONUS: Record<string, { name: string; salaries: number }> = {
+  '04': { name: 'Δώρο Πάσχα', salaries: 0.5 },
+  '07': { name: 'Επίδομα αδείας', salaries: 0.5 },
+  '12': { name: 'Δώρο Χριστουγέννων', salaries: 1 },
+};
+export const bonusName = (month: Month): string | null => BONUS[month.slice(5)]?.name ?? null;
+
+export interface SalaryParts { total: Cents; salary: Cents; bonus: Cents }
+/** Μοιράζει το σύνολο ενός μήνα σε μισθό και δώρο, με την αναλογία τους. */
+export function splitSalary(total: Cents, month: Month): SalaryParts {
+  const extra = BONUS[month.slice(5)]?.salaries ?? 0;
+  const bonus = Math.round((total * extra) / (1 + extra));
+  return { total, bonus, salary: total - bonus };
+}
+/** Αναμενόμενα για τον μήνα: ο ελάχιστος μισθός μαζί με το δώρο, εκτός αν έχει οριστεί μεγαλύτερο σύνολο. */
+export function expectedSalary(data: Data, month: Month): SalaryParts {
   const o = live(data.salaryExpectations).find((s) => s.month === month);
-  return Math.max(mustConfig(data).salaryMin, o?.amount ?? 0);
+  return splitSalary(Math.max(minSalaryTotal(data, month), o?.amount ?? 0), month);
+}
+export const minSalaryTotal = (data: Data, month: Month): Cents =>
+  Math.round(mustConfig(data).salaryMin * (1 + (BONUS[month.slice(5)]?.salaries ?? 0)));
+
+export interface Bonus { month: Month; name: string; amount: Cents; date: Day }
+/** Δώρα που δεν έχουν επιβεβαιωθεί, έως και τον μήνα upTo. Η ημερομηνία είναι ενδεικτική: η ημέρα μισθού του μήνα. */
+export function openBonuses(data: Data, upTo: Month): Bonus[] {
+  const done = new Set(live(data.transactions).flatMap((t) => (t.link?.type === 'bonus' ? [t.link.month] : [])));
+  const holidays = live(data.holidays);
+  const out: Bonus[] = [];
+  for (let month = mustConfig(data).firstSalaryMonth; month <= upTo; month = addMonthsToMonth(month, 1)) {
+    const name = bonusName(month);
+    const amount = name ? expectedSalary(data, month).bonus : 0;
+    if (name && amount > 0 && !done.has(month)) out.push({ month, name, amount, date: salaryDate(month, holidays) });
+  }
+  return out;
 }
 
 export interface Cycle {

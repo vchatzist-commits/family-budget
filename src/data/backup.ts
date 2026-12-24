@@ -2,7 +2,7 @@ import { isDay, isMonth, todayInAthens } from '../domain/dates';
 import { emptyData, STORES, type Data } from '../domain/types';
 
 export const BACKUP_FORMAT = 'tameio-backup';
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 /** Πίνακες που δεν υπήρχαν σε παλιότερα αντίγραφα, με την έκδοση που προστέθηκαν. */
 const ADDED_IN: Partial<Record<keyof Data, number>> = { forecasts: 2, frozenMonths: 2 };
 
@@ -23,7 +23,7 @@ const oneOf = (...o: string[]) => (v: unknown) => o.includes(v as string);
 const link = (v: unknown) => {
   const l = v as R;
   if (typeof v !== 'object' || !v) return false;
-  return l.type === 'plan' ? str(l.planId) && int(l.index) : oneOf('salary', 'cycleClose')(l.type) && isMonth(l.month);
+  return l.type === 'plan' ? str(l.planId) && int(l.index) : oneOf('salary', 'bonus', 'cycleClose')(l.type) && isMonth(l.month);
 };
 
 const SHAPE: Record<keyof Data, Record<string, (v: unknown) => boolean>> = {

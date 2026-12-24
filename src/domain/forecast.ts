@@ -1,7 +1,7 @@
 import { addDays, addMonthsToMonth, monthOf, type Day, type Month } from './dates';
-import { balances, confirmedSalaries, expectedSalary, getConfig, live, occKey, occurrenceDate, settlements } from './engine';
+import { balances, bonusName, confirmedSalaries, expectedSalary, getConfig, live, occKey, occurrenceDate, settlements, splitSalary } from './engine';
 import type { Cents } from './money';
-import type { Change, Data, ForecastRec, FrozenMonth } from './types';
+import type { Change, Data, ForecastRec, FrozenMonth, Transaction } from './types';
 import { base, touch } from './actions';
 
 /** Γραμμή του πίνακα: 'salary', 'income' (άλλα έσοδα) ή το id μιας κατηγορίας εξόδων. */
@@ -10,7 +10,7 @@ export const isIncome = (l: LineId) => l === 'salary' || l === 'income';
 export type MonthState = 'none' | 'past' | 'current' | 'future';
 
 /** Προγραμματισμένο ποσό με τον μήνα που αναμένεται και, αν τακτοποιήθηκε, τον μήνα και το ποσό που πράγματι κινήθηκε. */
-interface Item { line: LineId; due: Month; amount: Cents; paid: { month: Month; amount: Cents; at: string } | null }
+interface Item { line: LineId; part?: 'salary' | 'bonus'; due: Month; amount: Cents; paid: { month: Month; amount: Cents; at: string } | null }
 
 export interface Cell {
   line: LineId;
@@ -65,7 +65,7 @@ function latestSettled(data: Data): Month {
   const plans = new Map(live(data.plans).map((p) => [p.id, p]));
   for (const { link } of live(data.transactions)) {
     const p = link?.type === 'plan' ? plans.get(link.planId) : undefined;
-    const m = link?.type === 'salary' ? link.month : link?.type === 'plan' && p ? monthOf(occurrenceDate(p, link.index)) : '';
+    const m = link?.type === 'salary' || link?.type === 'bonus' ? link.month : link?.type === 'plan' && p ? monthOf(occurrenceDate(p, link.index)) : '';
     if (m > max) max = m;
   }
   return max;
@@ -84,9 +84,13 @@ function plannedItems(data: Data, upTo: Month): Item[] {
     }
   }
   const salaries = new Map(confirmedSalaries(data).map((s) => [s.month, s.tx]));
+  const bonuses = new Map(live(data.transactions).flatMap((t) => (t.link?.type === 'bonus' ? [[t.link.month, t] as const] : [])));
   for (let m = getConfig(data)!.firstSalaryMonth; m <= upTo; m = addMonthsToMonth(m, 1)) {
-    const tx = salaries.get(m);
-    items.push({ line: 'salary', due: m, amount: expectedSalary(data, m), paid: tx ? { month: monthOf(tx.date), amount: tx.amount, at: tx.createdAt } : null });
+    const e = expectedSalary(data, m);
+    const push = (part: 'salary' | 'bonus', tx?: Transaction) =>
+      items.push({ line: 'salary', part, due: m, amount: e[part], paid: tx ? { month: monthOf(tx.date), amount: tx.amount, at: tx.createdAt } : null });
+    push('salary', salaries.get(m));
+    if (bonusName(m)) push('bonus', bonuses.get(m));
   }
   return items;
 }
@@ -129,7 +133,7 @@ function monthViews(data: Data, from: Month, to: Month, today: Day): MonthView[]
   const actual = new Map<string, Cents>();
   for (const t of live(data.transactions)) {
     if (t.kind === 'expense') add(actual, key(monthOf(t.date), t.categoryId!), t.amount);
-    if (t.kind === 'income') add(actual, key(monthOf(t.date), t.link?.type === 'salary' ? 'salary' : 'income'), t.amount);
+    if (t.kind === 'income') add(actual, key(monthOf(t.date), t.link?.type === 'salary' || t.link?.type === 'bonus' ? 'salary' : 'income'), t.amount);
   }
 
   const paidEarly = new Map<string, Cents>();
@@ -139,7 +143,8 @@ function monthViews(data: Data, from: Month, to: Month, today: Day): MonthView[]
   for (const i of items) {
     if (!i.paid) {
       // Ο μισθός που καθυστερεί μεταφέρεται με το ποσό που είχε προβλεφθεί για τον μήνα του.
-      if (i.due < now) add(overdue, i.line, (i.line === 'salary' ? own.get(key(i.due, i.line))?.amount : undefined) ?? i.amount);
+      const mine = i.part ? own.get(key(i.due, i.line))?.amount : undefined;
+      if (i.due < now) add(overdue, i.line, mine !== undefined ? splitSalary(mine, i.due)[i.part!] : i.amount);
       continue;
     }
     if (i.paid.month !== i.due) add(paidForOther, key(i.paid.month, i.line), i.paid.amount);

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../data/store';
 import { addMonthsToMonth, formatMonth, isMonth, monthOf, type Month } from '../domain/dates';
-import { getConfig } from '../domain/engine';
+import { bonusName, getConfig } from '../domain/engine';
 import * as F from '../domain/forecast';
 import { formatMoney, formatPlain, type Cents } from '../domain/money';
-import { Confirm, ErrorText, Icon, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
+import { Confirm, ErrorText, Icon, lowerFirst, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
 import { Page } from './screens';
 
 const SHORT = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
@@ -243,7 +243,7 @@ function ForecastForm({ month, c }: { month: Month; c: F.Cell }) {
   return (
     <Sheet title={`${name(c.line)}, ${formatMonth(month)}`} onSubmit={() => save(false)}>
       <MoneyInput m={m} big autoFocus label="Πρόβλεψη" />
-      {c.auto > 0 && <p className="note">Αυτόματα από {c.line === 'salary' ? 'τον μισθό' : c.line === 'income' ? 'τα επαναλαμβανόμενα έσοδα' : 'πάγια και δόσεις'}: <b>{formatMoney(c.auto)}</b>. Η δική σου τιμή τα αντικαθιστά, οπότε γράψε το συνολικό ποσό που περιμένεις.</p>}
+      {c.auto > 0 && <p className="note">Αυτόματα από {c.line === 'salary' ? (bonusName(month) ? `μισθό και ${lowerFirst(bonusName(month)!)}` : 'τον μισθό') : c.line === 'income' ? 'τα επαναλαμβανόμενα έσοδα' : 'πάγια και δόσεις'}: <b>{formatMoney(c.auto)}</b>. Η δική σου τιμή τα αντικαθιστά, οπότε γράψε το συνολικό ποσό που περιμένεις.</p>}
       <ErrorText>{error}</ErrorText>
       <button className="btn primary">Αποθήκευση</button>
       {!december && <><button type="button" className="btn" onClick={() => save(true)}>Ίδιο ποσό έως τον Δεκέμβριο</button>
