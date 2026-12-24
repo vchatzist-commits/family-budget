@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.local
+.env*
+# Αντίγραφα ασφαλείας και αρχεία με προσωπικά στοιχεία: ποτέ στο αποθετήριο
+antigrafo-*.json
+*.xlsx
+*.csv
+*.pdf
+private/
+screenshots/
