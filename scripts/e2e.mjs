@@ -226,6 +226,34 @@ const scenarios = {
     await page.getByLabel('Πραγματικό υπόλοιπο').fill('250');
     await t.btn('Διόρθωση').click();
     await page.getByRole('button', { name: /Κάρτα.*−250,00 €/ }).waitFor();
+    // Λογαριασμός μισθοδοσίας, έξοδο από άλλον λογαριασμό, μεταφορά
+    await page.goto(`${URL0}#/rythmiseis/misthos`);
+    await page.getByRole('button', { name: /Λογαριασμός μισθοδοσίας.*Τράπεζα/ }).click();
+    await page.locator('dialog select').selectOption({ label: 'Κουμπαράς' });
+    await t.btn('Αποθήκευση').click();
+    await page.getByRole('button', { name: /Λογαριασμός μισθοδοσίας.*Κουμπαράς/ }).click();
+    await page.locator('dialog select').selectOption({ label: 'Τράπεζα' });
+    await t.btn('Αποθήκευση').click();
+    await page.goto(`${URL0}#/`);
+    await t.btn('Προσθήκη εξόδου').click();
+    await page.getByLabel('Ποσό', { exact: true }).fill('10');
+    await t.btn('Καύσιμα').click();
+    assert.equal(await page.locator('dialog select').locator('option:checked').innerText(), 'Τράπεζα');
+    await page.locator('dialog select').selectOption({ label: 'Κάρτα' });
+    await t.btn('Αποθήκευση').click();
+    await page.locator('dialog').waitFor({ state: 'detached' });
+    // Η επόμενη κίνηση ξεκινά πάλι από τον λογαριασμό μισθοδοσίας
+    await t.btn('Προσθήκη εξόδου').click();
+    assert.equal(await page.locator('dialog select').locator('option:checked').innerText(), 'Τράπεζα');
+    await t.btn('Κλείσιμο').click();
+    await page.goto(`${URL0}#/rythmiseis/logariasmoi`);
+    await page.getByRole('button', { name: /Κάρτα.*−260,00 €/ }).waitFor();
+    await t.btn('Μεταφορά μεταξύ λογαριασμών').click();
+    await page.getByLabel('Ποσό', { exact: true }).fill('260');
+    await page.locator('dialog select').nth(1).selectOption({ label: 'Κάρτα' });
+    await t.btn('Αποθήκευση').click();
+    await page.getByRole('button', { name: /Κάρτα.* 0,00 €/ }).waitFor();
+    await page.getByRole('button', { name: /Τράπεζα.*2.740,00 €/ }).waitFor();
     // Κατηγορίες
     await page.goto(`${URL0}#/rythmiseis/katigories`);
     await page.getByRole('button', { name: /Δώρα/ }).click();
@@ -233,7 +261,7 @@ const scenarios = {
     await t.text('Αρχειοθετημένες');
     await page.goto(`${URL0}#/`);
     await t.expense('1.234', 'Προσωπικά');
-    await t.text('Ξόδεψες 1.234,00 €');
+    await t.text('Ξόδεψες 1.244,00 €');
     await t.shot('12-desktop');
     await page.goto(`${URL0}#/provlepsi/2027`);
     await page.locator('.year-table').getByRole('button', { name: /Σούπερ μάρκετ, Μάρτιος 2027/ }).click();
@@ -330,6 +358,8 @@ const scenarios = {
     await page.goto(`${URL0}#/`);
     await t.btn('Προσθήκη εξόδου').click();
     await t.shot('13-mikro-exodo');
+    const save = await t.btn('Αποθήκευση').boundingBox();
+    console.log('        τέλος κουμπιού Αποθήκευση στα 320px:', Math.round(save.y + save.height));
     await t.done();
   },
 };

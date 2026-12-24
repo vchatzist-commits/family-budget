@@ -14,7 +14,7 @@ export function openDb(name = DB_NAME): Promise<DB> {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         for (const s of ['accounts', 'categories', 'transactions', 'plans', 'salaryExpectations', 'holidays', 'cycles', 'settings']) db.createObjectStore(s, { keyPath: 'id' });
-        // Στοιχεία μόνο αυτής της συσκευής (τελευταίος λογαριασμός, τελευταίο αντίγραφο, θέμα). Δεν συγχρονίζονται.
+        // Στοιχεία μόνο αυτής της συσκευής (τελευταίο αντίγραφο, θέμα). Δεν συγχρονίζονται.
         db.createObjectStore('meta');
       }
       if (oldVersion < 2) for (const s of ['forecasts', 'frozenMonths']) db.createObjectStore(s, { keyPath: 'id' });
@@ -47,6 +47,6 @@ export async function replaceAll(db: DB, data: Data): Promise<void> {
   await Promise.all([...work, tx.done]);
 }
 
-export interface Meta { lastAccountId?: string; lastBackupAt?: string; theme?: 'auto' | 'light' | 'dark' }
+export interface Meta { lastBackupAt?: string; theme?: 'auto' | 'light' | 'dark' }
 export const loadMeta = async (db: DB): Promise<Meta> => ((await db.get('meta', 'device')) as Meta | undefined) ?? {};
 export const saveMeta = (db: DB, m: Meta) => db.put('meta', m, 'device');

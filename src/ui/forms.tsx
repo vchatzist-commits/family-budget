@@ -12,7 +12,7 @@ const BAD_AMOUNT = 'Γράψε το ποσό, π.χ. 12,50.';
 /* ---------- Κίνηση ---------- */
 
 export function TxForm({ tx, kind: initial = 'expense' }: { tx?: Transaction; kind?: TxKind }) {
-  const { data, today, commit, closeSheet, setMeta } = useStore();
+  const { data, today, commit, closeSheet } = useStore();
   const fallback = useDefaultAccount();
   const [kind, setKind] = useState<TxKind>(tx?.kind ?? initial);
   const money = useMoney(tx?.amount);
@@ -38,7 +38,6 @@ export function TxForm({ tx, kind: initial = 'expense' }: { tx?: Transaction; ki
     if (err) return setError(err);
     const rec = tx ? A.touch(tx, input) : A.makeTx(input);
     if (await commit([{ store: 'transactions', rec }], tx ? 'Αποθηκεύτηκε' : `Καταχωρίστηκε: ${formatMoney(input.amount)}`)) {
-      if (!tx && kind !== 'transfer') setMeta({ lastAccountId: accountId });
       closeSheet();
     }
   };
@@ -49,6 +48,7 @@ export function TxForm({ tx, kind: initial = 'expense' }: { tx?: Transaction; ki
       {!tx?.link && <Segmented label="Είδος" value={kind} onChange={(k) => { setKind(k); setError(null); }} options={[['expense', 'Έξοδο'], ['income', 'Έσοδο'], ['transfer', 'Μεταφορά']]} />}
       <MoneyInput m={money} big autoFocus={!tx} />
       {kind === 'expense' && <CategoryChips value={categoryId} onChange={setCategory} />}
+      {kind !== 'transfer' && accounts.length > 1 && <div className="inline"><AccountSelect label={kind === 'expense' ? 'Από' : 'Σε'} value={accountId} onChange={setAccount} /></div>}
       {kind === 'transfer' && (
         <div className="two">
           <AccountSelect label="Από" value={accountId} onChange={setAccount} />
@@ -58,10 +58,7 @@ export function TxForm({ tx, kind: initial = 'expense' }: { tx?: Transaction; ki
       {kind === 'transfer' && accounts.length < 2 && <p className="note">Για μεταφορά χρειάζεσαι δεύτερο λογαριασμό. Πρόσθεσέ τον από Ρυθμίσεις → Λογαριασμοί.</p>}
       <ErrorText>{error}</ErrorText>
       <button className="btn primary">Αποθήκευση</button>
-      <div className="two">
-        <Field label="Ημερομηνία"><DateInput label="Ημερομηνία" value={date} onChange={setDate} max={today} /></Field>
-        {kind !== 'transfer' && <AccountSelect value={accountId} onChange={setAccount} />}
-      </div>
+      <Field label="Ημερομηνία"><DateInput label="Ημερομηνία" value={date} onChange={setDate} max={today} /></Field>
       <Field label="Σημείωση (προαιρετικά)"><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} /></Field>
       {tx?.link?.type === 'plan' && <p className="muted">Συνδέεται με προγραμματισμένο ποσό. Αν τη διαγράψεις, θα ξαναφανεί ως ανοιχτό.</p>}
       {tx && <DeleteTx tx={tx} />}
@@ -93,7 +90,7 @@ function AdjustmentView({ tx }: { tx: Transaction }) {
 /* ---------- «Πληρώθηκε», «Μπήκε», μισθός ---------- */
 
 export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month } | { bonus: E.Bonus }) {
-  const { data, today, commit, closeSheet, setMeta } = useStore();
+  const { data, today, commit, closeSheet } = useStore();
   const occ = 'occ' in p ? p.occ : null;
   const month = 'salaryMonth' in p ? p.salaryMonth : null;
   const bonus = 'bonus' in p ? p.bonus : null;
@@ -116,7 +113,6 @@ export function SettleForm(p: { occ: E.Occurrence } | { salaryMonth: Month } | {
     if (err) return setError(err);
     const changes = occ ? A.settleOccurrence(data, occ, s) : bonus ? A.confirmBonus(data, bonus.month, s) : A.confirmSalary(data, month!, s);
     if (await commit(changes, `${income ? 'Μπήκε' : 'Πληρώθηκε'}: ${formatMoney(s.amount)}`)) {
-      if (occ) setMeta({ lastAccountId: accountId });
       closeSheet();
       if (month && E.pendingCloses(A.applyChanges(data, changes)).length) location.hash = '/kleisimo';
     }

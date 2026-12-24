@@ -114,7 +114,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!db.current) return false;
     try { await replaceAll(db.current, data); } catch { setToast({ text: SAVE_ERROR, error: true }); return false; }
     put({ data });
-    setMeta({ lastAccountId: undefined, ...meta });
+    setMeta(meta);
     channel?.postMessage(1);
     return true;
   }, [put, setMeta]);

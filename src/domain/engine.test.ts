@@ -147,6 +147,17 @@ describe('μισθός και κύκλος', () => {
     expect(E.expectedSalary(d, '2027-05').total).toBe(150000);
     expect(E.expectedSalary(d, '2027-06').total).toBe(200000);
   });
+  it('λογαριασμός μισθοδοσίας: επιλογή, αλλιώς τελευταίος μισθός, αλλιώς πρώτος διαθέσιμος', () => {
+    let d = start();
+    expect(E.salaryAccountId(d)).toBe('bank');
+    d = run(d, { store: 'accounts', rec: { ...A.base('b2'), name: 'Δεύτερη', type: 'available', openingBalance: 0, openingDate: '2026-11-16', archived: false } });
+    d = run(d, ...A.confirmSalary(d, '2026-12', { amount: 1, date: '2026-12-15', accountId: 'b2' }));
+    expect(E.salaryAccountId(d)).toBe('b2');
+    d = run(d, A.setSetting(d, 'salaryAccountId', 'bank'));
+    expect(E.salaryAccountId(d)).toBe('bank');
+    d = run(d, { store: 'accounts', rec: A.touch(d.accounts[0]!, { archived: true }) });
+    expect(E.salaryAccountId(d)).toBe('b2');
+  });
   it('έλεγχοι ημερομηνιών', () => {
     let d = start();
     d = run(d, ...A.confirmSalary(d, '2026-12', { amount: 160000, date: '2026-12-15', accountId: 'bank' }));

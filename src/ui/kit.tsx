@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useStore } from '../data/store';
+import { salaryAccountId } from '../domain/engine';
 import { formatDay, type Day } from '../domain/dates';
 import { formatMoney, formatPlain, parseMoney, type Cents } from '../domain/money';
 
@@ -143,12 +144,8 @@ export function AccountSelect({ value, onChange, label = 'Λογαριασμός
 export function useAccounts(keep?: string) {
   return useStore().data.accounts.filter((a) => !a.deletedAt && (!a.archived || a.id === keep));
 }
-/** Ο λογαριασμός που χρησιμοποιήθηκε τελευταία, αλλιώς ο πρώτος διαθέσιμος. */
-export function useDefaultAccount(): string {
-  const { meta } = useStore();
-  const accounts = useAccounts();
-  return (accounts.find((a) => a.id === meta.lastAccountId) ?? accounts.find((a) => a.type === 'available') ?? accounts[0])?.id ?? '';
-}
+/** Προεπιλογή σε κάθε κίνηση: ο λογαριασμός μισθοδοσίας. */
+export const useDefaultAccount = (): string => salaryAccountId(useStore().data);
 export function useCategories(keep?: string | null) {
   return useStore().data.categories.filter((c) => !c.deletedAt && (!c.archived || c.id === keep)).sort((a, b) => a.order - b.order);
 }

@@ -8,8 +8,8 @@ import * as E from '../domain/engine';
 import { holidaysOf, salaryDate } from '../domain/holidays';
 import { formatMoney } from '../domain/money';
 import { emptyData, type Change, type Data } from '../domain/types';
-import { AccountForm, CategoryForm, PlanForm, SettleForm } from './forms';
-import { Confirm, DateInput, ErrorText, Field, Icon, lowerFirst, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
+import { AccountForm, CategoryForm, PlanForm, SettleForm, TxForm } from './forms';
+import { AccountSelect, Confirm, DateInput, ErrorText, Field, Icon, lowerFirst, Money, MoneyInput, Segmented, Sheet, useMoney } from './kit';
 import { nextMonths, Page, PlanRow } from './screens';
 
 export function Settings({ sub }: { sub: string }) {
@@ -69,7 +69,7 @@ function Accounts() {
   const all = E.live(data.accounts);
   const block = (title: string, xs: typeof all) => xs.length > 0 && (
     <section className="card"><h2>{title}</h2><ul className="rows">{xs.map((a) => (
-      <li key={a.id}><button className="row-item" onClick={() => openSheet(<AccountForm account={a} />)}><span className="grow"><b>{a.name}</b></span><Money c={E.accountBalance(data, a.id)} /></button></li>
+      <li key={a.id}><button className="row-item" onClick={() => openSheet(<AccountForm account={a} />)}><span className="grow"><b>{a.name}</b>{a.id === E.salaryAccountId(data) && <small>Μισθοδοσίας</small>}</span><Money c={E.accountBalance(data, a.id)} /></button></li>
     ))}</ul></section>
   );
   return (
@@ -77,6 +77,7 @@ function Accounts() {
       {block('Διαθέσιμο', all.filter((a) => a.type === 'available' && !a.archived))}
       {block('Αποταμίευση', all.filter((a) => a.type === 'savings' && !a.archived))}
       {block('Αρχειοθετημένοι', all.filter((a) => a.archived))}
+      {all.filter((a) => !a.archived).length > 1 && <button className="btn primary" onClick={() => openSheet(<TxForm kind="transfer" />)}>Μεταφορά μεταξύ λογαριασμών</button>}
       <button className="btn" onClick={() => openSheet(<AccountForm />)}>Νέος λογαριασμός</button>
       <p className="muted">Πάτησε έναν λογαριασμό για διόρθωση υπολοίπου ή αλλαγές.</p>
     </Page>
@@ -108,6 +109,8 @@ function SalarySettings() {
     <Page title="Μισθός και άλλα έσοδα" back="rythmiseis">
       <section className="card"><ul className="rows"><li>
         <button className="row-item" onClick={() => openSheet(<SalaryAmountForm />)}><span className="grow"><b>Ελάχιστο ποσό μισθού</b><small>Χρησιμοποιείται ως αναμενόμενο</small></span><Money c={cfg.salaryMin} /></button>
+      </li><li>
+        <button className="row-item" onClick={() => openSheet(<SalaryAccountForm />)}><span className="grow"><b>Λογαριασμός μισθοδοσίας</b><small>Προεπιλογή σε έξοδα, έσοδα και πληρωμές</small></span><span className="amount">{data.accounts.find((a) => a.id === E.salaryAccountId(data))?.name}</span></button>
       </li></ul></section>
       <section className="card"><div className="card-head"><h2>Άλλα επαναλαμβανόμενα έσοδα</h2><button className="btn small" onClick={() => openSheet(<PlanForm type="income" />)}>Νέο έσοδο</button></div>
         {incomes.length ? <ul className="rows">{incomes.map((p) => <PlanRow key={p.id} p={p} />)}</ul> : <p className="empty">Π.χ. ενοίκιο που εισπράττεις. Για έκτακτο έσοδο, πήγαινε στις Κινήσεις και πάτα «Έσοδο».</p>}
@@ -122,6 +125,18 @@ function SalarySettings() {
         })}</ul>
       </section>
     </Page>
+  );
+}
+
+function SalaryAccountForm() {
+  const { data, commit, closeSheet } = useStore();
+  const [id, setId] = useState(E.salaryAccountId(data));
+  return (
+    <Sheet title="Λογαριασμός μισθοδοσίας" onSubmit={async () => { if (await commit([A.setSetting(data, 'salaryAccountId', id)], 'Αποθηκεύτηκε')) closeSheet(); }}>
+      <AccountSelect value={id} onChange={setId} />
+      <p className="muted">Θα είναι προεπιλεγμένος σε κάθε νέο έξοδο. Μπορείς να διαλέξεις άλλον κάθε φορά.</p>
+      <button className="btn primary">Αποθήκευση</button>
+    </Sheet>
   );
 }
 

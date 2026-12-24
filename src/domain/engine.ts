@@ -226,6 +226,14 @@ export function dailyStatus(data: Data, today: Day): DailyStatus {
   return { ...r, cycle, limit, spentBefore, spentToday, unpaid, paidToday };
 }
 
+/** Ο λογαριασμός μισθοδοσίας: όποιον όρισε ο χρήστης, αλλιώς εκεί που μπήκε ο τελευταίος μισθός, αλλιώς ο πρώτος διαθέσιμος. */
+export function salaryAccountId(data: Data): string {
+  const active = live(data.accounts).filter((a) => !a.archived);
+  const chosen = live(data.settings).find((s) => s.id === 'salaryAccountId')?.value;
+  const last = confirmedSalaries(data).at(-1)?.tx.accountId;
+  return (active.find((a) => a.id === chosen) ?? active.find((a) => a.id === last) ?? active.find((a) => a.type === 'available') ?? active[0])?.id ?? '';
+}
+
 /* ---------- Κλείσιμο κύκλου ---------- */
 
 export interface ClosedCycle {

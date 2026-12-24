@@ -93,6 +93,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
 .note { background: var(--note); color: var(--note-ink); border-radius: 14px; padding: 12px 14px; font-size: .93rem; } .note a { color: inherit; } .note p { margin-top: 8px; } .note summary { font-weight: 600; min-height: 28px; cursor: pointer; }
 
 .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.inline .field { grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
 .label { font-size: .9rem; font-weight: 600; }
 input:not([type=checkbox]), select, .datebox { width: 100%; min-width: 0; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; }
 .sheet input:not([type=checkbox]), .sheet select, .sheet .datebox, .card input:not([type=checkbox]), .card select { background: var(--bg); }
@@ -111,7 +112,7 @@ input:not([type=checkbox]), select, .datebox { width: 100%; min-width: 0; min-he
 .segmented button { min-height: 42px; border-radius: 10px; font-weight: 600; font-size: .95rem; color: var(--muted); padding: 4px; }
 .segmented [aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #0002; }
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.chips button { min-height: 48px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); padding: 4px 6px; font-size: .9rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.chips button { min-height: 48px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); padding: 4px; font-size: clamp(.72rem, 3.7vw, .9rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .chips [aria-pressed=true] { background: var(--brand); color: var(--on-brand); border-color: transparent; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .actions .btn { padding: 8px 4px; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
